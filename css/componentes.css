@@ -1,0 +1,80 @@
+/* Piezas del panel: encabezado, pestañas, botones y tarjetas. Las zonas que se tocan miden al menos 48 px. */
+.pagina {
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.marca { display: flex; align-items: center; gap: 0.875rem; }
+.marca h1 { font-size: 1.875rem; }
+.marca p { color: var(--texto-gris); font-size: 0.9375rem; margin-top: 0.25rem; }
+
+.mariposa .ala-1 { fill: var(--ala-1); }
+.mariposa .ala-2 { fill: var(--ala-2); }
+.mariposa .ala-3 { fill: var(--ala-3); }
+.mariposa .cuerpo { fill: var(--cuerpo); }
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border-radius: 12px;
+  border: 2px solid var(--boton-fondo);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.boton-primario { background: var(--boton-fondo); color: var(--boton-texto); }
+.boton-secundario { background: var(--superficie); color: var(--titulo); border-color: var(--titulo); }
+.boton svg { flex: none; }
+
+.pestanas { display: flex; flex-wrap: wrap; gap: 0.625rem; }
+.pestana {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 1.125rem;
+  border-radius: 1.5rem;
+  border: 2px solid var(--borde-control);
+  background: var(--superficie);
+  color: var(--titulo);
+  font-weight: 700;
+  text-decoration: none;
+}
+.pestana[aria-current="page"] {
+  background: var(--boton-fondo);
+  border-color: var(--boton-fondo);
+  color: var(--boton-texto);
+}
+
+.panel {
+  background: var(--superficie);
+  border-radius: 18px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(98, 1, 42, 0.12);
+}
+.panel h2 { font-size: 1.5rem; }
+.panel h2 + p { margin-top: 0.75rem; }
+
+.vacio { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+.vacio svg { flex: none; }
+.vacio-texto { flex: 1 1 18rem; min-width: 0; }
+.vacio-texto p { color: var(--texto-gris); max-width: 42rem; }
+
+.pie { font-size: 0.8125rem; color: var(--texto-gris); }

@@ -1,0 +1,12 @@
+{
+  "name": "crisalida-panel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Panel de administración del equipo de Crisálida (sitio estático, sin dependencias).",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "contraste": "python3 docs/contraste.py"
+  }
+}

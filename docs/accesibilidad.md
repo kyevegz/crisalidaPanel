@@ -1,0 +1,27 @@
+# Lista de verificación de accesibilidad
+
+El panel lo usan personas del equipo que pueden necesitar teclado, lector de pantalla, letra grande o modo oscuro, igual que quienes usan la app. Esta lista se revisa en cada pantalla nueva (issue 14.6b la completa con pruebas en el navegador).
+
+## Reglas para toda pantalla nueva
+- [ ] Todo lo que se toca mide **al menos 48 px** de alto (`min-height: 3rem`).
+- [ ] Se usan elementos reales: `<a href>` para ir a otro lugar, `<button>` para hacer algo, `<input>` con su `<label>`. Nunca `<div>` o `<span>` con clic.
+- [ ] El foco se ve siempre (aro de 3 px con `--foco`) y el orden con Tab es el de lectura.
+- [ ] Cada pantalla tiene un solo `<h1>`; las secciones, un `<h2>` que recibe el foco al abrirse.
+- [ ] Los iconos que solo decoran llevan `aria-hidden="true"`; los que son botones, un texto que diga qué hacen.
+- [ ] Lo que se abre en otra pestaña lo dice con texto para lectores de pantalla.
+- [ ] El estado no se comunica solo con color: siempre hay un texto («Prioridad alta», «Aprobada»).
+- [ ] Los avisos que aparecen solos (resultados, errores) usan `role="status"` o `role="alert"`.
+- [ ] Los tamaños van en `rem`: con la letra del navegador al 200 % no se corta ni se empalma nada.
+- [ ] Los colores salen de `css/tokens.css`; si cambian o se agregan pares, se actualiza `docs/contraste.py` y se corre.
+- [ ] Respeta `prefers-reduced-motion` y `prefers-color-scheme`.
+
+## Por pantalla
+| Pantalla | Revisado en el código | Falta (navegador) |
+|---|---|---|
+| **Estructura (encabezado, pestañas, secciones)** | [x] Enlace «Saltar al contenido». [x] Pestañas como enlaces con `aria-current`. [x] Foco al título al cambiar de sección. [x] Botón del correo con aviso de otra pestaña. [x] Contraste en claro y oscuro (`docs/contraste.py`). | [ ] Recorrido con teclado. [ ] Lector de pantalla (NVDA o VoiceOver). [ ] Zoom al 200 %. |
+
+## Para probar en el navegador
+- [ ] Tab recorre: «Saltar al contenido» → botón del correo → las tres pestañas → contenido, sin perder el foco.
+- [ ] Al cambiar de pestaña, el lector dice el nombre de la sección y la pestaña activa dice «página actual».
+- [ ] Zoom del navegador al 200 % y tamaño de letra al máximo: no se corta ni se empalma nada.
+- [ ] Modo claro y modo oscuro del sistema: todo se lee.
