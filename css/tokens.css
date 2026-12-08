@@ -1,0 +1,67 @@
+/*
+ * Colores de Crisálida para el panel. Salen de la paleta de la app (Paleta.kt), en modo claro y oscuro.
+ * El modo oscuro sigue la preferencia del sistema. Si cambias un color, corre `python3 docs/contraste.py`.
+ */
+:root {
+  color-scheme: light dark;
+
+  --fondo-app: #F2EFEF;
+  --superficie: #FFFFFF;
+  --tarjeta: #FAF8F8;
+  --fondo-intro: #E6D6DE;
+  --rosa-suave: #F1D3DF;
+
+  --texto: #2B2B2B;
+  --texto-gris: #545454;
+  --texto-principal: #6B3045;
+  --titulo: #7F284F;
+
+  --boton-fondo: #7F284F;
+  --boton-texto: #FFFFFF;
+  --borde-control: #866685;
+  --foco: #7F284F;
+
+  --error: #B3261E;
+  --fondo-error: #FBE9E7;
+  --exito: #2A7430;
+  --fondo-exito: #E3F1E6;
+  --aviso-texto: #856404;
+  --aviso-fondo: #FFF3CD;
+
+  --ala-1: #9D4067;
+  --ala-2: #7F284F;
+  --ala-3: #B82C67;
+  --cuerpo: #62012A;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo-app: #141115;
+    --superficie: #1F1A1E;
+    --tarjeta: #221C1C;
+    --fondo-intro: #1E171B;
+    --rosa-suave: #23141A;
+
+    --texto: #E5E5E5;
+    --texto-gris: #CECECE;
+    --texto-principal: #E0C4CE;
+    --titulo: #E3BACC;
+
+    --boton-fondo: #E3BACC;
+    --boton-texto: #1F1A1E;
+    --borde-control: #9E7E9B;
+    --foco: #E3BACC;
+
+    --error: #E5A4A1;
+    --fondo-error: #2A1412;
+    --exito: #BBE0BD;
+    --fondo-exito: #17221A;
+    --aviso-texto: #F5E6B8;
+    --aviso-fondo: #2B240D;
+
+    --ala-1: #D5AABC;
+    --ala-2: #E3BACC;
+    --ala-3: #E0C4CE;
+    --cuerpo: #F1D3DF;
+  }
+}

@@ -1,0 +1,66 @@
+/* Base: tipografía, enlaces, foco y utilidades. Todo en rem para que crezca con el tamaño de letra del navegador. */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--fondo-app);
+  color: var(--texto);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1, h2, h3 {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--titulo);
+  margin: 0;
+}
+
+p { margin: 0; }
+
+/* lo que lleva «hidden» no se ve, aunque su clase le dé otro display */
+[hidden] { display: none !important; }
+
+/* el foco siempre se ve, con teclado */
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* el título de la sección recibe el foco al cambiar de sección; no necesita aro */
+[tabindex="-1"]:focus { outline: none; }
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.saltar {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 10;
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+  padding: 0.75rem 1.25rem;
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.saltar:focus { top: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
