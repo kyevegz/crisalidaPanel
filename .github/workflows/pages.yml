@@ -1,0 +1,48 @@
+# Publica el sitio en GitHub Pages cada vez que cambia main (issue 14.1b).
+# Configuración (una sola vez): en GitHub → Settings → Pages → Build and deployment → Source: «GitHub Actions».
+# Solo se publica lo que el sitio necesita (index.html, favicon, css y js), no las pruebas ni los documentos.
+name: Publicar el sitio
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# una publicación a la vez; si llega otra, se espera a que termine la que va
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Armar la carpeta del sitio
+        run: |
+          mkdir _sitio
+          cp -r index.html favicon.svg css js _sitio/
+
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir el sitio
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _sitio
+
+      - name: Publicar
+        id: despliegue
+        uses: actions/deploy-pages@v4
