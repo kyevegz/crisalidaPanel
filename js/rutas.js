@@ -8,12 +8,19 @@ export const SECCIONES = [
 
 export const SECCION_INICIAL = "revisar";
 
+/** «#revisar/reto/abc» → ["revisar", "reto", "abc"] (sin mayúsculas en la sección; el resto se deja tal cual). */
+export function partesDeHash(hash) {
+  const partes = String(hash ?? "").replace(/^#\/?/, "").trim().split("/");
+  partes[0] = partes[0].toLowerCase();
+  return partes[0] === "" && partes.length === 1 ? [] : partes;
+}
+
 /**
- * Devuelve el id de la sección que pide el hash: "" → la inicial; «#reportes» → "reportes";
+ * Devuelve el id de la sección que pide el hash: "" → la inicial; «#reportes» → "reportes"; «#revisar/reto/abc» → "revisar" (lo demás lo usa la sección);
  * cualquier otra cosa (por ejemplo «#contenido» del enlace «Saltar al contenido») → null, que significa «no cambies de sección».
  */
 export function seccionDeHash(hash) {
-  const id = String(hash ?? "").replace(/^#\/?/, "").trim().toLowerCase();
+  const id = partesDeHash(hash)[0] ?? "";
   if (id === "") return SECCION_INICIAL;
   return SECCIONES.some((s) => s.id === id) ? id : null;
 }

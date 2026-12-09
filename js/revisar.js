@@ -2,51 +2,27 @@
 // y los botones Aprobar / Rechazar (con motivo). Habla con el servidor solo con `servidor.pedir`.
 // Todo texto que viene de las usuarias se pone con textContent (nunca como HTML).
 import {
-  contadorDeMotivo, formatearDinero, formatearFecha, juntarPendientes, mensajeDeCarga, mensajeDeFallo, mensajeDeFoto,
+  contadorDeMotivo, formatearDinero, formatearFecha, juntarPendientes, mensajeDeCarga, mensajeDeFallo,
   mensajeDeResultado, notaDeLista, textoAlternativoDeFoto, textoDeConteo, totalPendiente, validarMotivo,
   MOTIVO_MAX, MOTIVO_MIN,
 } from "./revision.js";
+import { $, el, soloLectores } from "./dom.js";
 
-function el(etiqueta, atributos = {}, ...hijos) {
-  const nodo = document.createElement(etiqueta);
-  for (const [k, v] of Object.entries(atributos)) {
-    if (v === false || v === null || v === undefined) continue;
-    if (k === "texto") nodo.textContent = v;
-    else nodo.setAttribute(k, v === true ? "" : v);
-  }
-  for (const h of hijos) nodo.append(h);
-  return nodo;
-}
-const soloLectores = (t) => el("span", { class: "solo-lectores", texto: t });
-
-export function crearVistaRevisar({ servidor, alCambiarConteo = () => {} }) {
+export function crearVistaRevisar({ servidor, fotos, alCambiarConteo = () => {} }) {
   const lista = document.getElementById("lista-revisar");
   const resultado = document.getElementById("resultado-revisar");
   const errorGeneral = document.getElementById("error-revisar");
   const nota = document.getElementById("nota-revisar");
   const botonActualizar = document.getElementById("actualizar-revisar");
-  const dialogo = document.getElementById("foto-grande");
-  const fotoGrande = document.getElementById("foto-grande-img");
-  const pie = document.getElementById("foto-grande-texto");
 
   let items = [];
   let total = null;
   let generacion = 0;            // cada carga nueva (o cerrar sesión) invalida las respuestas que llegan tarde
   let cargando = false;
-  let abridor = null;            // el botón de la foto que abrió el diálogo, para devolverle el foco
-  const urlsDeFotos = new Map(); // clave de tarjeta -> [url de objeto]; se liberan al quitar la tarjeta
 
   // ------------------------------------------------------------ utilidades
 
   const perdioLaSesion = (e) => e?.tipo === "no_autorizado";   // servidor.js ya llevó a la pantalla de entrada
-
-  function liberarFotos(clave) {
-    for (const url of urlsDeFotos.get(clave) ?? []) URL.revokeObjectURL(url);
-    urlsDeFotos.delete(clave);
-  }
-  function liberarTodas() {
-    for (const clave of [...urlsDeFotos.keys()]) liberarFotos(clave);
-  }
 
   function ponerConteo(nuevo) {
     total = nuevo;
@@ -59,53 +35,10 @@ export function crearVistaRevisar({ servidor, alCambiarConteo = () => {} }) {
 
   // ------------------------------------------------------------ fotos
 
-  function cajaDeFoto(item, indice) {
-    const caja = el("div", { class: "foto" });
-    cargarFoto(item, indice, caja, generacion);
-    return caja;
-  }
-
-  async function cargarFoto(item, indice, caja, gen) {
-    const numero = indice + 1;
-    caja.replaceChildren(el("p", { class: "foto-estado", texto: `Cargando la foto ${numero} de ${item.fotos.length}…` }));
-    try {
-      const blob = await servidor.pedir(item.fotos[indice], { como: "blob" });
-      if (gen !== generacion || !caja.isConnected) return;       // ya se quitó la tarjeta o se recargó la lista
-      const url = URL.createObjectURL(blob);
-      urlsDeFotos.set(item.clave, [...(urlsDeFotos.get(item.clave) ?? []), url]);
-      const alt = textoAlternativoDeFoto(item, numero, item.fotos.length);
-      const boton = el("button", { type: "button", class: "miniatura" },
-        el("img", { src: url, alt }), soloLectores(" (ampliar)"));
-      boton.addEventListener("click", () => ampliar(boton, url, alt));
-      caja.replaceChildren(boton);
-    } catch (e) {
-      if (perdioLaSesion(e) || gen !== generacion || !caja.isConnected) return;
-      const { texto, reintentar } = mensajeDeFoto(e, numero, item.fotos.length);
-      const partes = [el("p", { class: "foto-estado foto-error", texto })];
-      if (reintentar) {
-        const b = el("button", { type: "button", class: "boton boton-secundario" }, "Reintentar", soloLectores(` la foto ${numero}`));
-        b.addEventListener("click", () => cargarFoto(item, indice, caja, generacion));
-        partes.push(b);
-      }
-      caja.replaceChildren(...partes);
-    }
-  }
-
-  function ampliar(boton, url, alt) {
-    abridor = boton;
-    fotoGrande.src = url;
-    fotoGrande.alt = alt;
-    pie.textContent = alt;
-    dialogo.showModal();
-  }
-
-  dialogo.addEventListener("close", () => {
-    fotoGrande.removeAttribute("src");
-    if (abridor?.isConnected) abridor.focus();
-    abridor = null;
+  const cajaDeFoto = (item, indice) => fotos.caja({
+    dueno: item.clave, ruta: item.fotos[indice], numero: indice + 1, total: item.fotos.length,
+    alt: textoAlternativoDeFoto(item, indice + 1, item.fotos.length), vigente: ((gen) => () => gen === generacion)(generacion),
   });
-  document.getElementById("cerrar-foto").addEventListener("click", () => dialogo.close());
-  dialogo.addEventListener("click", (e) => { if (e.target === dialogo) dialogo.close(); });   // clic en el fondo
 
   // ------------------------------------------------------------ tarjetas
 
@@ -232,7 +165,7 @@ export function crearVistaRevisar({ servidor, alCambiarConteo = () => {} }) {
   // ------------------------------------------------------------ lista
 
   function dibujar() {
-    liberarTodas();
+    fotos.liberarTodas();
     const hijos = items.length
       ? items.map(tarjeta)
       : [el("p", { class: "lista-vacia", texto: "No hay nada esperando revisión. Cuando alguien publique algo nuevo, aparecerá aquí." })];
@@ -241,7 +174,7 @@ export function crearVistaRevisar({ servidor, alCambiarConteo = () => {} }) {
   }
 
   function quitar(item) {
-    liberarFotos(item.clave);
+    fotos.liberar(item.clave);
     items = items.filter((i) => i.clave !== item.clave);
     lista.querySelector(`[data-clave="${CSS.escape(item.clave)}"]`)?.remove();
     if (items.length === 0) dibujar();
@@ -261,7 +194,10 @@ export function crearVistaRevisar({ servidor, alCambiarConteo = () => {} }) {
     }
   }
 
-  async function cargar({ mensajeInicial = "", conservarMensaje = false } = {}) {
+  let cargaActual = Promise.resolve();
+  const cargar = (opciones) => (cargaActual = cargarInterno(opciones));
+
+  async function cargarInterno({ mensajeInicial = "", conservarMensaje = false } = {}) {
     const gen = ++generacion;
     cargando = true;
     lista.setAttribute("aria-busy", "true");
@@ -293,15 +229,28 @@ export function crearVistaRevisar({ servidor, alCambiarConteo = () => {} }) {
 
   botonActualizar.addEventListener("click", () => { if (!cargando) cargar(); });
 
+  /** Lleva el foco a la tarjeta de ese reto o publicación (el enlace «Ir a su revisión» de los reportes). */
+  async function enfocar(tipo, id) {
+    await cargaActual;                                              // por si la lista todavía se está trayendo
+    const tarjeta = lista.querySelector(`[data-clave="${CSS.escape(`${tipo}:${id}`)}"]`);
+    if (tarjeta) {
+      tarjeta.scrollIntoView({ block: "start" });
+      tarjeta.querySelector("h3")?.focus();
+      return;
+    }
+    anunciar("No encontramos eso en la lista de pendientes: puede que otra persona ya lo haya revisado, o que no esté entre los primeros mostrados. Pulsa «Actualizar» para ver lo más reciente.");
+    resultado.focus();
+  }
+
   return {
     cargar,
+    enfocar,
     /** Al salir o caducar: no debe quedar nada de lo revisado en la página. */
     limpiar() {
       generacion++;
       cargando = false;
-      if (dialogo.open) dialogo.close();
       items = [];
-      liberarTodas();
+      fotos.liberarTodas();
       lista.replaceChildren();
       for (const e of [resultado, errorGeneral, nota]) e.textContent = "";
       ponerConteo(null);

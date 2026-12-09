@@ -1,7 +1,9 @@
-import { SECCIONES, TITULO_DE_ACCESO, seccionDeHash, tituloDePagina } from "./rutas.js";
+import { SECCIONES, TITULO_DE_ACCESO, partesDeHash, seccionDeHash, tituloDePagina } from "./rutas.js";
 import { servidor } from "./servidor.js";
 import { crearVistaRevisar } from "./revisar.js";
 import { crearVistaReembolsos } from "./vista-reembolsos.js";
+import { crearVistaReportes } from "./vista-reportes.js";
+import { crearFotos } from "./fotos.js";
 import { AVISO_DE_ESPERA, avisoDeSalida, mensajeDeError, validarAcceso } from "./mensajes.js";
 
 const $ = (id) => document.getElementById(id);
@@ -23,7 +25,10 @@ function ponerContador(seccion, total, texto) {
   $(`numero-${seccion}`).textContent = total === null ? "" : String(total);
   $(`texto-${seccion}`).textContent = total === null ? "" : `, ${texto}`;   // lo que lee el lector de pantalla: «Por revisar, 3 pendientes»
 }
-const revisar = crearVistaRevisar({ servidor, alCambiarConteo: (total, texto) => ponerContador("revisar", total, texto) });
+// Un solo visor de fotos para todo el panel (un solo cuadro grande).
+const fotos = crearFotos({ servidor, dialogo: $("foto-grande"), imagen: $("foto-grande-img"), pie: $("foto-grande-texto"), botonCerrar: $("cerrar-foto") });
+const revisar = crearVistaRevisar({ servidor, fotos, alCambiarConteo: (total, texto) => ponerContador("revisar", total, texto) });
+const reportes = crearVistaReportes({ servidor, fotos, alCambiarConteo: (total, texto) => ponerContador("reportes", total, texto) });
 const reembolsos = crearVistaReembolsos({ servidor, alCambiarConteo: (total, texto) => ponerContador("reembolsos", total, texto) });
 
 let vista = null;           // "acceso" | "panel"
@@ -51,6 +56,13 @@ function alCambiarElHash() {
   if (vista !== "panel") return;                     // sin sesión no hay secciones que mostrar
   const id = seccionDeHash(window.location.hash);
   if (id === null) return;                           // «#contenido» u otro: se queda donde está
+  // «#revisar/reto/<id>» (el enlace «Ir a su revisión» de un reporte): muestra la sección y lleva el foco a esa tarjeta
+  const [, tipo, elemento] = partesDeHash(window.location.hash);
+  if (id === "revisar" && ["reto", "publicacion"].includes(tipo) && /^[\w-]+$/.test(elemento ?? "")) {
+    mostrarSeccion(id, { moverFoco: false });
+    revisar.enfocar(tipo, elemento);
+    return;
+  }
   mostrarSeccion(id, { moverFoco: true });
 }
 
@@ -71,6 +83,7 @@ function mostrarPanel(sesion, { moverFoco }) {
   programarCaducidad(sesion.vence);
   revisar.cargar();
   reembolsos.cargar();
+  reportes.cargar();
 }
 
 function mostrarAcceso(motivo) {
@@ -78,6 +91,8 @@ function mostrarAcceso(motivo) {
   clearTimeout(relojDeCaducidad);
   revisar.limpiar();                                 // no debe quedar nada de lo revisado en la página
   reembolsos.limpiar();
+  reportes.limpiar();
+  fotos.cerrar();                                    // y la foto grande, si estaba abierta
   ocultarSecciones();                                // sin sesión no se ve ninguna sección
   acciones.hidden = true;
   navegacion.hidden = true;
