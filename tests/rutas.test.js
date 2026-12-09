@@ -29,3 +29,9 @@ test("el título de la pestaña lleva el nombre de la sección", () => {
   assert.equal(nombreDeSeccion("reembolsos"), "Reembolsos");
   assert.equal(tituloDePagina("reportes"), "Reportes · Crisálida Equipo");
 });
+
+import { TITULO_DE_ACCESO } from "../js/rutas.js";
+test("la pantalla de acceso tiene su propio título de pestaña", () => {
+  assert.match(TITULO_DE_ACCESO, /^Entrar/);
+  assert.match(TITULO_DE_ACCESO, /Crisálida/);
+});

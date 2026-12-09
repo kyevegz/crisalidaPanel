@@ -58,3 +58,66 @@ test("el sitio no guarda claves ni tokens", () => {
 test("lo oculto con «hidden» de verdad no se ve (las tarjetas usan display:flex)", () => {
   assert.match(readFileSync("css/base.css", "utf8"), /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
 });
+
+// ---------------------------------------------------------------- 14.2b: inicio de sesión
+
+const abreEtiqueta = (id) => html.match(new RegExp(`<[a-z]+[^>]*\\bid="${id}"[^>]*>`))?.[0] ?? "";
+
+test("el formulario de acceso tiene etiquetas ligadas a sus campos", () => {
+  assert.match(html, /<label for="correo">Correo<\/label>/);
+  assert.match(html, /<label for="contrasena">Contraseña<\/label>/);
+  assert.match(abreEtiqueta("correo"), /type="email"/);
+  assert.match(abreEtiqueta("contrasena"), /type="password"/);
+});
+
+test("los campos ayudan al gestor de contraseñas y no corrigen ni capitalizan el correo", () => {
+  assert.match(abreEtiqueta("correo"), /autocomplete="username"/);
+  assert.match(abreEtiqueta("correo"), /autocapitalize="off"/);
+  assert.match(abreEtiqueta("correo"), /spellcheck="false"/);
+  assert.match(abreEtiqueta("contrasena"), /autocomplete="current-password"/);
+});
+
+test("el botón de ver la contraseña es un botón normal, con nombre claro y ligado al campo", () => {
+  const b = abreEtiqueta("ver-contrasena");
+  assert.match(b, /<button/);
+  assert.match(b, /type="button"/);
+  assert.match(b, /aria-controls="contrasena"/);
+  assert.match(html, /Mostrar<span class="solo-lectores"> contraseña<\/span>/);
+});
+
+test("los errores se anuncian solos (alert) y los avisos con calma (status); los campos los apuntan", () => {
+  assert.match(abreEtiqueta("error-acceso"), /role="alert"/);
+  assert.match(abreEtiqueta("estado-acceso"), /role="status"/);
+  assert.match(abreEtiqueta("correo"), /aria-describedby="error-acceso"/);
+  assert.match(abreEtiqueta("contrasena"), /aria-describedby="error-acceso"/);
+});
+
+test("el formulario valida por su cuenta (novalidate) y tiene botón de envío", () => {
+  assert.match(abreEtiqueta("formulario-acceso"), /novalidate/);
+  assert.match(abreEtiqueta("entrar"), /type="submit"/);
+});
+
+test("sin sesión no se ve nada: acceso, secciones, pestañas y Salir nacen ocultos, antes de que corra el JS", () => {
+  for (const id of ["acceso", "navegacion", "acciones"]) assert.match(abreEtiqueta(id), /\bhidden\b/, id);
+  for (const { id } of SECCIONES) assert.match(abreEtiqueta(`seccion-${id}`), /\bhidden\b/, id);
+});
+
+test("hay botón Salir", () => {
+  assert.match(html, /<button[^>]*>\s*Salir\s*<\/button>/);
+});
+
+test("la política de contenido solo deja scripts propios y no tiene la dirección del servidor", () => {
+  const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1] ?? "";
+  assert.match(csp, /script-src 'self'/);
+  assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /base-uri 'none'/);
+  assert.doesNotMatch(csp, /unsafe-inline.*script|script-src[^;]*unsafe/);
+  assert.doesNotMatch(html, /onrender\.com|localhost|127\.0\.0\.1/);
+});
+
+test("la sesión no se guarda en lugares que sobreviven a la pestaña", () => {
+  for (const f of readdirSync("js").filter((n) => n.endsWith(".js"))) {
+    const codigo = readFileSync(`js/${f}`, "utf8").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(codigo, /localStorage|document\.cookie|indexedDB/, f);
+  }
+});
