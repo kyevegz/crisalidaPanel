@@ -1,23 +1,11 @@
 // La sección «Reembolsos» (14.4b): solicitudes abiertas con lo necesario para decidir, aprobar con causa y confirmación,
 // o rechazar con motivo. Habla con el servidor solo con `servidor.pedir`. Todo texto de las usuarias se pone con textContent.
+import { $, el, soloLectores } from "./dom.js";
 import { formatearFecha, contadorDeMotivo, validarMotivo, MOTIVO_MAX, MOTIVO_MIN } from "./revision.js";
 import {
   CAUSAS, causasPosibles, efectoDeAprobar, esOxxo, mensajeDeCarga, mensajeDeFallo, mensajeDeResultado, nombreDeMetodo,
   nombreDeMotivo, normalizarLista, notaDeLista, pesos, puedeAprobar, razonDeNoReembolsable, textoDeConteo, totalAbiertas,
 } from "./reembolso.js";
-
-function el(etiqueta, atributos = {}, ...hijos) {
-  const nodo = document.createElement(etiqueta);
-  for (const [k, v] of Object.entries(atributos)) {
-    if (v === false || v === null || v === undefined) continue;
-    if (k === "texto") nodo.textContent = v;
-    else nodo.setAttribute(k, v === true ? "" : v);
-  }
-  for (const h of hijos) nodo.append(h);
-  return nodo;
-}
-const soloLectores = (t) => el("span", { class: "solo-lectores", texto: t });
-const $ = (id) => document.getElementById(id);
 
 export function crearVistaReembolsos({ servidor, alCambiarConteo = () => {} }) {
   const lista = $("lista-reembolsos");

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { SECCIONES } from "../js/rutas.js";
+import { FILTROS, FILTRO_INICIAL } from "../js/reporte.js";
 
 const html = readFileSync("index.html", "utf8");
 
@@ -185,6 +186,46 @@ test("la pestaña de reembolsos lleva su número oculto hasta saberlo", () => {
 
 test("el código de reembolsos tampoco arma HTML con texto de las usuarias", () => {
   for (const f of ["js/vista-reembolsos.js", "js/reembolso.js"]) {
+    const codigo = readFileSync(f, "utf8").replace(/\/\/.*$/gm, "");
+    assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/, f);
+  }
+});
+
+// ---------------------------------------------------------------- 14.5b: Reportes
+
+test("«Reportes» tiene sus zonas: resultado (status), error (alert), nota, lista y Actualizar", () => {
+  assert.match(abreEtiqueta("resultado-reportes"), /role="status"/);
+  assert.match(abreEtiqueta("error-reportes"), /role="alert"/);
+  assert.match(abreEtiqueta("resultado-reportes"), /tabindex="-1"/);
+  assert.match(abreEtiqueta("error-reportes"), /tabindex="-1"/);
+  assert.match(abreEtiqueta("lista-reportes"), /aria-busy="false"/);
+  assert.match(abreEtiqueta("actualizar-reportes"), /<button/);
+});
+
+test("el filtro de reportes es un selector con etiqueta y sus opciones son las mismas que usa el código", () => {
+  assert.match(html, /<label for="filtro-reportes">Mostrar reportes<\/label>/);
+  assert.match(abreEtiqueta("filtro-reportes"), /^<select/);
+  const select = html.match(/<select id="filtro-reportes"[\s\S]*?<\/select>/)[0];
+  const opciones = [...select.matchAll(/<option value="([^"]+)"([^>]*)>([^<]+)<\/option>/g)];
+  assert.deepEqual(opciones.map((o) => o[1]), FILTROS.map((f) => f.valor));
+  assert.deepEqual(opciones.map((o) => o[3]), FILTROS.map((f) => f.texto));
+  assert.deepEqual(opciones.filter((o) => /\bselected\b/.test(o[2])).map((o) => o[1]), [FILTRO_INICIAL]);
+});
+
+test("la pestaña de reportes lleva su número oculto hasta saberlo", () => {
+  assert.match(abreEtiqueta("contador-reportes"), /\bhidden\b/);
+  assert.match(html, /id="texto-reportes"/);
+});
+
+test("la foto grande es de todo el panel: no vive dentro de una sección (si no, no se vería en las demás)", () => {
+  const secciones = [...html.matchAll(/<section[\s\S]*?<\/section>/g)].map((m) => m[0]);
+  assert.ok(secciones.length >= 4);
+  for (const s of secciones) assert.doesNotMatch(s, /id="foto-grande"/);
+  assert.equal((html.match(/id="foto-grande"/g) ?? []).length, 1);
+});
+
+test("el código de reportes y de fotos tampoco arma HTML con texto de las usuarias", () => {
+  for (const f of ["js/vista-reportes.js", "js/reporte.js", "js/fotos.js", "js/dom.js"]) {
     const codigo = readFileSync(f, "utf8").replace(/\/\/.*$/gm, "");
     assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/, f);
   }

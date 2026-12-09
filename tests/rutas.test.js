@@ -35,3 +35,15 @@ test("la pantalla de acceso tiene su propio título de pestaña", () => {
   assert.match(TITULO_DE_ACCESO, /^Entrar/);
   assert.match(TITULO_DE_ACCESO, /Crisálida/);
 });
+
+import { partesDeHash } from "../js/rutas.js";
+test("un hash con partes (el enlace a la revisión) elige la sección y deja el resto a la pantalla", () => {
+  assert.equal(seccionDeHash("#revisar/reto/abc-123"), "revisar");
+  assert.equal(seccionDeHash("#REVISAR/publicacion/p1"), "revisar");
+  assert.deepEqual(partesDeHash("#revisar/reto/abc-123"), ["revisar", "reto", "abc-123"]);
+  assert.deepEqual(partesDeHash("#Revisar/Reto/AbC"), ["revisar", "Reto", "AbC"]);
+  assert.deepEqual(partesDeHash(""), []);
+  assert.deepEqual(partesDeHash("#"), []);
+  assert.equal(seccionDeHash("#otra/cosa"), null);
+  assert.equal(seccionDeHash("#contenido"), null);
+});
