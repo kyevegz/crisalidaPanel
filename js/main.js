@@ -1,5 +1,6 @@
 import { SECCIONES, TITULO_DE_ACCESO, seccionDeHash, tituloDePagina } from "./rutas.js";
 import { servidor } from "./servidor.js";
+import { crearVistaRevisar } from "./revisar.js";
 import { AVISO_DE_ESPERA, avisoDeSalida, mensajeDeError, validarAcceso } from "./mensajes.js";
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +15,16 @@ const textoError = $("error-acceso");
 const textoEstado = $("estado-acceso");
 const acciones = $("acciones");
 const navegacion = $("navegacion");
+
+const revisar = crearVistaRevisar({
+  servidor,
+  // El número de pendientes vive en la pestaña «Por revisar»; sin número (null) la pestaña queda sin contador.
+  alCambiarConteo(total, texto) {
+    $("contador-revisar").hidden = total === null;
+    $("numero-revisar").textContent = total === null ? "" : String(total);
+    $("texto-revisar").textContent = total === null ? "" : `, ${texto}`;   // lo que lee el lector de pantalla: «Por revisar, 3 pendientes»
+  },
+});
 
 let vista = null;           // "acceso" | "panel"
 let relojDeCaducidad = null;
@@ -58,11 +69,13 @@ function mostrarPanel(sesion, { moverFoco }) {
   navegacion.hidden = false;
   mostrarSeccion(seccionDeHash(window.location.hash) ?? SECCIONES[0].id, { moverFoco });
   programarCaducidad(sesion.vence);
+  revisar.cargar();
 }
 
 function mostrarAcceso(motivo) {
   vista = "acceso";
   clearTimeout(relojDeCaducidad);
+  revisar.limpiar();                                 // no debe quedar nada de lo revisado en la página
   ocultarSecciones();                                // sin sesión no se ve ninguna sección
   acciones.hidden = true;
   navegacion.hidden = true;
