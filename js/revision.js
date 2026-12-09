@@ -21,7 +21,7 @@ const texto = (v) => (typeof v === "string" ? v : v == null ? "" : String(v));
 const numero = (v) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : null);
 
 // Solo rutas del propio servidor (/algo/123): nunca una dirección completa, porque a esa ruta se le manda el token.
-const RUTA_SEGURA = /^\/[A-Za-z0-9_\-/]+$/;
+const RUTA_SEGURA = /^\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/;
 const rutasDeFotos = (lista) => (Array.isArray(lista) ? lista : []).filter((r) => typeof r === "string" && RUTA_SEGURA.test(r));
 
 /** Una publicación o un reto, listo para dibujar. */
