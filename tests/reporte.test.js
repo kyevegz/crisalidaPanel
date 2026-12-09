@@ -234,3 +234,10 @@ test("marcar en revisión con el filtro «Nuevos» saca el reporte de la lista y
   assert.match(m, /Marcaste el reporte 7/);
   assert.match(m, /Ya no aparece en esta lista \(Nuevos \(sin atender\)\)/);
 });
+
+test("la nota cuenta caracteres como el servidor (un emoji es 1), no como JavaScript", () => {
+  assert.equal(validarNota("😀".repeat(500)).valido, true);
+  assert.equal(validarNota("😀".repeat(501)).valido, false);
+  assert.match(validarNota("😀".repeat(502)).error, /502.*500.*Quita 2/);
+  assert.equal(contadorDeNota("😀😀😀"), "3 de 500 caracteres (opcional)");
+});

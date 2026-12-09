@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  contadorDeMotivo, formatearDinero, formatearFecha, juntarPendientes, mensajeDeCarga, mensajeDeFallo, mensajeDeFoto,
+  contadorDeMotivo, formatearDinero, formatearFecha, juntarPendientes, largo, mensajeDeCarga, mensajeDeFallo, mensajeDeFoto,
   mensajeDeResultado, normalizarPublicacion, normalizarReto, notaDeLista, textoAlternativoDeFoto, textoDeConteo,
   totalPendiente, validarMotivo, nombreDeMotivoDeReporte,
 } from "../js/revision.js";
@@ -156,4 +156,38 @@ test("texto alternativo de las fotos: dice cuál foto es y de qué, sin inventar
 test("motivos de reporte desconocidos no rompen", () => {
   assert.equal(nombreDeMotivoDeReporte("raro"), "Otro motivo");
   assert.equal(nombreDeMotivoDeReporte("contacto_externo"), "Pide contacto fuera de la app");
+});
+
+test("los caracteres se cuentan como en el servidor: un emoji o una letra con acento es 1", () => {
+  assert.equal(largo("hola"), 4);
+  assert.equal(largo("ñandú"), 5);
+  assert.equal(largo("😀"), 1);                       // en JavaScript "😀".length es 2; Python y el servidor cuentan 1
+  assert.equal(largo(null), 0);
+});
+
+test("motivo con emojis: 4 emojis son 4 caracteres (corto) y 151 emojis caben en 300", () => {
+  assert.equal(validarMotivo("😀😀😀😀").valido, false);          // el servidor lo rechaza (4 < 5): el panel debe decirlo antes
+  assert.equal(validarMotivo("😀😀😀😀😀").valido, true);
+  assert.equal(validarMotivo("😀".repeat(300)).valido, true);
+  assert.equal(validarMotivo("😀".repeat(301)).valido, false);
+  assert.equal(contadorDeMotivo("😀😀"), "2 de 300 caracteres (mínimo 5)");
+});
+
+test("dinero: miles con coma, centavos siempre, cero y negativos", () => {
+  assert.equal(formatearDinero(0), "$0.00");
+  assert.equal(formatearDinero(1234567.8), "$1,234,567.80");
+  assert.equal(formatearDinero(99.999), "$100.00");
+  assert.equal(formatearDinero(-45), "-$45.00");
+  assert.equal(formatearDinero("120.5"), "$120.50");
+});
+
+test("fechas: la hora se muestra en la zona que se pida y la medianoche no cambia de día por error", () => {
+  // 05:30 UTC del 9 es todavía el 8 por la noche en la Ciudad de México (UTC-6)
+  assert.match(formatearFecha("2026-12-09T05:30:00Z", "America/Mexico_City"), /8 dic 2026/);
+  assert.match(formatearFecha("2026-12-09T05:30:00Z", "UTC"), /9 dic 2026/);
+  assert.match(formatearFecha("2026-12-08T20:03:00Z", "America/Mexico_City"), /2:03/);
+  // solo fecha (sin hora): nunca se corre un día por la zona horaria de la computadora
+  assert.equal(formatearFecha("2026-01-01"), "1 ene 2026");
+  assert.equal(formatearFecha(undefined), "Sin dato");
+  assert.equal(formatearFecha(null), "Sin dato");
 });
