@@ -121,3 +121,35 @@ test("la sesión no se guarda en lugares que sobreviven a la pestaña", () => {
     assert.doesNotMatch(codigo, /localStorage|document\.cookie|indexedDB/, f);
   }
 });
+
+// ---------------------------------------------------------------- 14.3b: Por revisar
+
+test("«Por revisar» tiene sus zonas: resultado (status), error (alert), nota, lista y botón Actualizar", () => {
+  assert.match(abreEtiqueta("resultado-revisar"), /role="status"/);
+  assert.match(abreEtiqueta("error-revisar"), /role="alert"/);
+  assert.match(abreEtiqueta("resultado-revisar"), /tabindex="-1"/);   // para poder llevar el foco ahí tras resolver
+  assert.match(abreEtiqueta("error-revisar"), /tabindex="-1"/);
+  assert.match(abreEtiqueta("lista-revisar"), /aria-busy="false"/);
+  assert.match(abreEtiqueta("actualizar-revisar"), /<button/);
+  assert.match(html, /id="nota-revisar"/);
+});
+
+test("la foto grande es un <dialog> con nombre, pie de foto y botón Cerrar", () => {
+  assert.match(abreEtiqueta("foto-grande"), /<dialog/);
+  assert.match(abreEtiqueta("foto-grande"), /aria-labelledby="foto-grande-texto"/);
+  assert.match(html, /<figcaption id="foto-grande-texto">/);
+  assert.match(abreEtiqueta("cerrar-foto"), /type="button"/);
+});
+
+test("el número de pendientes está en la pestaña, oculto hasta que se sabe, y se lee con texto para lector de pantalla", () => {
+  assert.match(abreEtiqueta("contador-revisar"), /\bhidden\b/);
+  assert.match(html, /id="texto-revisar"/);
+  assert.match(html, /<span aria-hidden="true"> · <span id="numero-revisar">/);
+});
+
+test("el código de «Por revisar» nunca arma HTML con texto de las usuarias", () => {
+  for (const f of ["js/revisar.js", "js/revision.js"]) {
+    const codigo = readFileSync(f, "utf8").replace(/\/\/.*$/gm, "");
+    assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/, f);
+  }
+});
