@@ -118,7 +118,18 @@
           <h2 id="titulo-reportes" tabindex="-1">Reportes</h2>
           <button type="button" class="boton boton-secundario" id="actualizar-reportes">Actualizar</button>
         </div>
-        <p class="ayuda">Reportes abiertos: primero los de prioridad alta y luego los más viejos. Abre uno para ver lo reportado junto al motivo y las fotos, y márcalo en revisión, resuélvelo o descártalo (con una nota opcional). Solo se ven seudónimos.</p>
+        <p class="ayuda">Por omisión ves los reportes abiertos: primero los de prioridad alta y luego los más viejos. Abre uno para ver lo reportado junto al motivo y las fotos, y márcalo en revisión, resuélvelo o descártalo (con una nota opcional). Con «Mostrar reportes» también puedes ver los resueltos y los descartados, que solo se leen. Solo se ven seudónimos.</p>
+        <div class="campo campo-filtro">
+          <label for="filtro-reportes">Mostrar reportes</label>
+          <select id="filtro-reportes" name="estado">
+            <option value="abiertos" selected>Abiertos (nuevos y en revisión)</option>
+            <option value="nuevo">Nuevos (sin atender)</option>
+            <option value="en_revision">En revisión</option>
+            <option value="resuelto">Resueltos</option>
+            <option value="descartado">Descartados</option>
+            <option value="todos">Todos</option>
+          </select>
+        </div>
         <p id="resultado-reportes" class="aviso aviso-info" role="status" tabindex="-1"></p>
         <p id="error-reportes" class="aviso aviso-error" role="alert" tabindex="-1"></p>
         <p id="nota-reportes" class="nota"></p>

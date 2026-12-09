@@ -1,12 +1,14 @@
-// La sección «Reportes» (14.5b): lista de reportes abiertos (prioridad alta primero), el detalle de cada uno con lo
-// reportado «como está ahora» junto al reporte, sus fotos, y las acciones Marcar en revisión / Resolver / Descartar con nota.
+// La sección «Reportes» (14.5b): lista de reportes (por omisión los abiertos, prioridad alta primero; con un filtro por estado
+// se pueden ver también los nuevos, en revisión, resueltos y descartados), el detalle de cada uno con lo reportado «como está
+// ahora» junto al reporte, sus fotos, y las acciones Marcar en revisión / Resolver / Descartar con nota (solo en los abiertos).
 // Habla con el servidor solo con `servidor.pedir`. Todo texto de las usuarias se pone con textContent.
 import { $, el, soloLectores } from "./dom.js";
 import { formatearDinero, formatearFecha } from "./revision.js";
 import {
-  ACCIONES, contadorDeNota, contenidoComparable, enlaceARevision, mensajeDeCarga, mensajeDeDetalle, mensajeDeFallo,
-  mensajeDeResultado, nombreDeEstado, nombreDeEstadoDeLoReportado, nombreDeTipo, normalizarDetalle, normalizarLista,
-  notaDeLista, NOTA_MAX, textoAlternativoDeFoto, textoDeConteo, totalDeLista, totalSinAtender, validarNota,
+  ACCIONES, contadorDeNota, contenidoComparable, enlaceARevision, esCerrado, FILTRO_INICIAL, filtroValido, mensajeDeCarga,
+  mensajeDeDetalle, mensajeDeFallo, mensajeDeResultado, mensajeDeVacio, nombreDeEstado, nombreDeEstadoDeLoReportado,
+  nombreDeTipo, normalizarDetalle, normalizarLista, notaDeLista, NOTA_MAX, rutaDeLista, sigueEnFiltro, textoAlternativoDeFoto,
+  textoDeConteo, textoDeFiltroAplicado, totalDeLista, totalSinAtender, validarNota,
 } from "./reporte.js";
 
 export function crearVistaReportes({ servidor, fotos, alCambiarConteo = () => {} }) {
@@ -15,9 +17,11 @@ export function crearVistaReportes({ servidor, fotos, alCambiarConteo = () => {}
   const errorGeneral = $("error-reportes");
   const nota = $("nota-reportes");
   const botonActualizar = $("actualizar-reportes");
+  const selector = $("filtro-reportes");
 
   let items = [];
-  let totalAbiertos = null;     // reportes abiertos según el servidor (para la nota «mostramos N de M»)
+  let filtroActual = FILTRO_INICIAL;   // el filtro al que corresponde lo que se ve (el selector puede ir adelantado mientras carga)
+  let totalFiltro = null;       // reportes de ese filtro según el servidor (para la nota «mostramos N de M»)
   let generacion = 0;           // cada carga nueva (o cerrar sesión) invalida lo que llega tarde
   let cargando = false;
   let abierto = null;           // id del reporte con el detalle abierto (solo uno a la vez: «de a una cosa»)
@@ -93,6 +97,14 @@ export function crearVistaReportes({ servidor, fotos, alCambiarConteo = () => {}
 
     const derecha = el("section", { class: "columna", "aria-labelledby": `h-reportado-${r.id}` },
       el("h4", { id: `h-reportado-${r.id}`, texto: "Lo reportado, como está ahora" }), ...bloqueReportado(d, dueno, vigente));
+
+    // ---- un reporte cerrado solo se lee: el servidor no deja cambiarlo (409), así que ni se ofrecen las acciones
+    if (esCerrado(r.estado)) {
+      datos.append(...dato("Estado", nombreDeEstado(r.estado)));
+      if (d.cerradoEn) datos.append(...dato("Cerrado", formatearFecha(d.cerradoEn)));
+      const aviso = el("p", { class: "aviso aviso-info", texto: "Este reporte ya está cerrado, así que solo se puede leer. No se puede volver a abrir desde esta pantalla." });
+      return [el("div", { class: "comparar" }, izquierda, derecha), aviso];
+    }
 
     // ---- acciones
     const idNota = `nota-reporte-${r.id}`;
@@ -202,6 +214,7 @@ export function crearVistaReportes({ servidor, fotos, alCambiarConteo = () => {}
     const datos = el("dl", { class: "datos" });
     datos.append(...dato("Motivo", r.motivoTitulo), ...dato("Reportó", r.reportante), ...dato("Reportada", quien(r.reportada)),
       ...dato("Enviado", formatearFecha(r.creadoEn)));
+    if (esCerrado(r.estado) && r.cerradoEn) datos.append(...dato("Cerrado", formatearFecha(r.cerradoEn)));
     const region = el("div", { class: "detalle-reporte", id: `${id}-detalle`, hidden: true, "aria-busy": "false" });
     const boton = el("button", { type: "button", class: "boton boton-secundario", "aria-expanded": "false", "aria-controls": region.id },
       "Ver detalle", soloLectores(` del reporte ${r.id}`));
@@ -222,8 +235,9 @@ export function crearVistaReportes({ servidor, fotos, alCambiarConteo = () => {}
     errorGeneral.textContent = "";
     anunciar("");
     const gen = generacion;
+    let respuesta;
     try {
-      await servidor.pedir(`/admin/reportes/${encodeURIComponent(r.id)}/${ACCIONES[clave].ruta}`, { metodo: "POST", cuerpo: { nota: notaTexto } });
+      respuesta = await servidor.pedir(`/admin/reportes/${encodeURIComponent(r.id)}/${ACCIONES[clave].ruta}`, { metodo: "POST", cuerpo: { nota: notaTexto } });
     } catch (e) {
       if (perdioLaSesion(e)) return false;
       const { texto, actualizar } = mensajeDeFallo(e, r, clave);
@@ -232,18 +246,26 @@ export function crearVistaReportes({ servidor, fotos, alCambiarConteo = () => {}
       return false;
     }
     if (gen !== generacion) return true;
-    if (!ACCIONES[clave].cierra) {
+    r.estado = ACCIONES[clave].estado;
+    if (typeof respuesta?.cerrado_en === "string") r.cerradoEn = respuesta.cerrado_en;
+    const salio = !sigueEnFiltro(filtroActual, r.estado);        // con el filtro puesto, ¿ya no pertenece a esta lista?
+    if (!ACCIONES[clave].cierra && !salio) {
       alMarcarEnRevision();
       await refrescarConteo();
       return true;
     }
     cierraAbierto();
-    items = items.filter((i) => i.id !== r.id);
-    lista.querySelector(`[data-id="${CSS.escape(r.id)}"]`)?.remove();
-    if (items.length === 0) dibujar();
-    if (totalAbiertos !== null) totalAbiertos = Math.max(0, totalAbiertos - 1);
-    nota.textContent = notaDeLista(items.length, totalAbiertos);
-    anunciar(mensajeDeResultado(clave, r));
+    if (salio) {
+      items = items.filter((i) => i.id !== r.id);
+      lista.querySelector(`[data-id="${CSS.escape(r.id)}"]`)?.remove();
+      if (items.length === 0) dibujar();
+      if (totalFiltro !== null) totalFiltro = Math.max(0, totalFiltro - 1);
+    } else {
+      // en «Todos» el reporte sigue en la lista, pero ya cerrado: se vuelve a dibujar su tarjeta sin acciones
+      lista.querySelector(`[data-id="${CSS.escape(r.id)}"]`)?.replaceWith(tarjeta(r));
+    }
+    nota.textContent = notaDeLista(items.length, totalFiltro, filtroActual);
+    anunciar(mensajeDeResultado(clave, r, { salio, filtro: filtroActual }));
     resultado.focus();
     await refrescarConteo();
     return true;
@@ -254,9 +276,9 @@ export function crearVistaReportes({ servidor, fotos, alCambiarConteo = () => {}
   function dibujar() {
     const hijos = items.length
       ? items.map(tarjeta)
-      : [el("p", { class: "lista-vacia", texto: "No hay reportes abiertos. Cuando una usuaria reporte algo, aparecerá aquí." })];
+      : [el("p", { class: "lista-vacia", texto: mensajeDeVacio(filtroActual) })];
     lista.replaceChildren(...hijos);
-    nota.textContent = notaDeLista(items.length, totalAbiertos);
+    nota.textContent = notaDeLista(items.length, totalFiltro, filtroActual);
   }
 
   async function refrescarConteo() {
@@ -265,12 +287,13 @@ export function crearVistaReportes({ servidor, fotos, alCambiarConteo = () => {}
       const r = await servidor.pedir("/admin/resumen");
       if (gen !== generacion) return;
       alCambiarConteo(totalSinAtender(r), textoDeConteo(totalSinAtender(r)));
-      if (totalAbiertos !== null && totalAbiertos > items.length) await cargar({ conservarMensaje: true });   // hay más de los que se ven
+      if (totalFiltro !== null && totalFiltro > items.length) await cargar({ conservarMensaje: true });   // hay más de los que se ven
     } catch { /* el cambio ya se guardó; «Actualizar» corrige el número */ }
   }
 
-  async function cargar({ mensajeInicial = "", conservarMensaje = false } = {}) {
+  async function cargar({ mensajeInicial = "", conservarMensaje = false, anunciarFiltro = false } = {}) {
     const gen = ++generacion;
+    const filtro = filtroValido(selector.value);
     cierraAbierto();
     cargando = true;
     lista.setAttribute("aria-busy", "true");
@@ -278,16 +301,22 @@ export function crearVistaReportes({ servidor, fotos, alCambiarConteo = () => {}
     errorGeneral.textContent = mensajeInicial;
     if (!conservarMensaje && !mensajeInicial) anunciar("");
     try {
-      const [reportes, resumen] = await Promise.all([servidor.pedir("/admin/reportes"), servidor.pedir("/admin/resumen")]);
+      const [reportes, resumen] = await Promise.all([servidor.pedir(rutaDeLista(filtro)), servidor.pedir("/admin/resumen")]);
       if (gen !== generacion) return;
-      items = normalizarLista(reportes);
-      totalAbiertos = totalDeLista(reportes);
+      filtroActual = filtro;
+      selector.value = filtro;
+      items = normalizarLista(reportes, filtro);
+      totalFiltro = totalDeLista(reportes);
       alCambiarConteo(totalSinAtender(resumen), textoDeConteo(totalSinAtender(resumen)));
       dibujar();
+      if (anunciarFiltro) anunciar(textoDeFiltroAplicado(filtro, items.length, totalFiltro));
       if (mensajeInicial) errorGeneral.focus();
     } catch (e) {
       if (gen !== generacion || perdioLaSesion(e)) return;
-      errorGeneral.textContent = mensajeInicial ? `${mensajeInicial} ${mensajeDeCarga(e)}` : mensajeDeCarga(e);
+      const falla = mensajeInicial ? `${mensajeInicial} ${mensajeDeCarga(e)}` : mensajeDeCarga(e);
+      // si no se pudo traer el filtro nuevo, el selector vuelve al que sí se ve (para no mostrar una lista bajo otro nombre)
+      if (filtro !== filtroActual) { selector.value = filtroActual; errorGeneral.textContent = `${falla} Seguimos mostrando el filtro anterior.`; }
+      else errorGeneral.textContent = falla;
     } finally {
       if (gen === generacion) {
         cargando = false;
@@ -298,6 +327,7 @@ export function crearVistaReportes({ servidor, fotos, alCambiarConteo = () => {}
   }
 
   botonActualizar.addEventListener("click", () => { if (!cargando) cargar(); });
+  selector.addEventListener("change", () => { cargar({ anunciarFiltro: true }); });
 
   return {
     cargar,
@@ -308,7 +338,9 @@ export function crearVistaReportes({ servidor, fotos, alCambiarConteo = () => {}
       cierraAbierto();
       abierto = null;
       items = [];
-      totalAbiertos = null;
+      totalFiltro = null;
+      filtroActual = FILTRO_INICIAL;
+      selector.value = FILTRO_INICIAL;
       lista.replaceChildren();
       for (const e of [resultado, errorGeneral, nota]) e.textContent = "";
       alCambiarConteo(null, "");

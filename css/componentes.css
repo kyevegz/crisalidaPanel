@@ -104,6 +104,19 @@
   font: inherit;
 }
 .campo input[aria-invalid="true"] { border-color: var(--error); }
+.campo select {
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0 0.875rem;
+  border: 2px solid var(--borde-control);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+.campo-filtro { max-width: 22rem; }
+.revisar .campo-filtro { margin-top: 1rem; }
 
 .campo-clave { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .campo-clave input { flex: 1 1 12rem; width: auto; }
