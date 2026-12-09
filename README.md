@@ -22,6 +22,8 @@ js/                  config.js (dirección del servidor) · rutas.js · main.js 
                      sesion.js (la sesión) · api.js (llamadas) · servidor.js (api + sesión) · mensajes.js (textos de error)
                      revision.js (lógica de «Por revisar») · revisar.js (su pantalla)
                      reembolso.js (lógica de «Reembolsos») · vista-reembolsos.js (su pantalla)
+                     reporte.js (lógica de «Reportes») · vista-reportes.js (su pantalla)
+                     fotos.js (miniaturas y foto grande, compartidas) · dom.js (ayudas para armar la página)
 tests/               pruebas con node --test
 docs/                accesibilidad.md · contraste.py
 .github/workflows/   pruebas.yml · pages.yml
@@ -82,6 +84,19 @@ Muestra las solicitudes abiertas de `/admin/reembolsos` (las que esperan decisi�
 - **Si otra persona ya la resolvió** (409) o ya no existe (404), se explica, no se cambia nada y se actualiza la lista.
 - El número de solicitudes abiertas aparece en la pestaña (de `/admin/resumen`). Al salir o caducar la sesión se borra todo de la página.
 - Los plazos de 2 y 7 días están también en `js/reembolso.js`; si cambian en el servidor (`reembolsos.py`), cámbialos ahí.
+
+## Reportes
+Muestra los reportes abiertos de `/admin/reportes` (nuevos y en revisión) y, al abrir uno, su detalle de `/admin/reportes/{id}`. Solo seudónimos.
+- **Orden:** primero los de **prioridad alta** (dicho con texto en la etiqueta «Prioridad alta», no solo con color) y luego los más viejos.
+- **Cada reporte:** motivo, lo que escribió la persona, quién reportó y a quién, fecha, si pidió bloquear (esta pantalla **no** bloquea ni suspende cuentas) y cuántos reportes más tiene lo mismo.
+- **Lo reportado, junto al reporte** y «como está ahora»: título, descripción, precio o recompensa, estado y fotos. En un reporte de una usuaria se muestra la publicación con la que la app la identificó. Si lo reportado ya no existe, se dice. Si el título cambió desde el reporte, se muestra el que tenía.
+- **Un detalle abierto a la vez:** al abrir otro se cierra el anterior (y se liberan sus fotos).
+- **Fotos:** miniaturas con texto alternativo («Foto 2 de 3 de la publicación «…», enviada por …»); al tocarlas se ven en grande en un cuadro con teclado (Esc o «Cerrar», y el foco vuelve a la miniatura). Las de cuentas que dejaron de ser vendedoras no se muestran y se explica por qué.
+- **Acciones:** «Marcar en revisión» (solo si está nuevo), «Resolver» y «Descartar», con una nota opcional de hasta 500 caracteres (si se deja vacía se conserva la nota anterior). Resolver y descartar la quitan de la lista; marcar en revisión la deja con la etiqueta «En revisión».
+- **Si lo reportado está esperando revisión** hay un enlace «Ir a su revisión» que abre «Por revisar» y lleva el foco a esa tarjeta (`#revisar/reto/<id>` o `#revisar/publicacion/<id>`).
+- **Si otra persona ya lo cerró** (409) o ya no existe (404), se explica, no se cambia nada y se actualiza la lista.
+- El número de la pestaña son los reportes **sin atender** (estado «nuevo», de `/admin/resumen`) y baja al marcarlos en revisión o cerrarlos.
+- Todavía no hay filtros por estado: la pantalla muestra solo los abiertos.
 
 ## Publicación (GitHub Pages)
 Una sola vez: en GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**. Después, cada cambio que llega a `main` publica el sitio con `.github/workflows/pages.yml`, en `https://kyevegz.github.io/crisalidaPanel/`. Solo se publican `index.html`, `favicon.svg`, `css/` y `js/`; las pruebas y los documentos no.
