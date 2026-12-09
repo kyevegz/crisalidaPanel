@@ -21,6 +21,7 @@ css/                 tokens.css (colores claro y oscuro) · base.css · componen
 js/                  config.js (dirección del servidor) · rutas.js · main.js (pantallas)
                      sesion.js (la sesión) · api.js (llamadas) · servidor.js (api + sesión) · mensajes.js (textos de error)
                      revision.js (lógica de «Por revisar») · revisar.js (su pantalla)
+                     reembolso.js (lógica de «Reembolsos») · vista-reembolsos.js (su pantalla)
 tests/               pruebas con node --test
 docs/                accesibilidad.md · contraste.py
 .github/workflows/   pruebas.yml · pages.yml
@@ -68,6 +69,19 @@ Muestra lo que espera revisión, tomado de `/admin/retos/pendientes`, `/admin/pu
 - **Fotos:** miniaturas con texto alternativo; al tocarlas se ven en grande (Esc o «Cerrar»). Las de retos se piden con el token (no son públicas). Si una no carga se explica: «ya no está disponible» (por ejemplo, la cuenta ya no es de vendedora) o «no pudimos cargarla», con botón Reintentar.
 - Se muestran hasta 50 retos y 50 publicaciones a la vez; si hay más, una nota lo dice y al resolver aparecen los siguientes.
 - Al salir o caducar la sesión se borra de la página todo lo que se estaba revisando.
+
+## Reembolsos
+Muestra las solicitudes abiertas de `/admin/reembolsos` (las que esperan decisión y las «aprobadas» que Stripe no terminó). Solo seudónimos.
+- **Cada tarjeta trae lo necesario para decidir:** precio, comisión de Crisálida, total pagado, método de pago, motivo y texto de la compradora, fecha de pago y de solicitud, los dos plazos (arrepentimiento: 2 días; falta de entrega: 7 días) con si la solicitud llegó a tiempo, y si la vendedora ya recibió el dinero.
+- **Aprobar** abre un **cuadro de confirmación**: eliges la causa (arrepentimiento o falla de la vendedora), ves cuánto se devolverá y qué pasa con la vendedora, y confirmas. Sin causa no se envía nada, y Esc o «Cancelar» cierran sin aprobar. Las causas que el servidor rechazaría (fuera de plazo) salen deshabilitadas con la razón.
+  - *Arrepentimiento:* se devuelve el precio; Crisálida se queda con la comisión.
+  - *Falla de la vendedora:* se devuelve el total y la tarifa de la pasarela se descuenta de sus próximos pagos.
+- **Rechazar** pide un motivo de 5 a 300 caracteres (con contador); la compradora lo recibe por correo.
+- **OXXO** se marca «no reembolsable» y se explica (Stripe no permite devolver esos pagos): no tiene botón de aprobar, solo de rechazar. Lo mismo pasa con solicitudes que llegaron después de 7 días.
+- **Si Stripe falla** (502), la solicitud queda «Aprobado: falta terminar» y aparece **Terminar reembolso**, que repite con la misma causa. Es seguro repetirlo: el servidor no devuelve dos veces.
+- **Si otra persona ya la resolvió** (409) o ya no existe (404), se explica, no se cambia nada y se actualiza la lista.
+- El número de solicitudes abiertas aparece en la pestaña (de `/admin/resumen`). Al salir o caducar la sesión se borra todo de la página.
+- Los plazos de 2 y 7 días están también en `js/reembolso.js`; si cambian en el servidor (`reembolsos.py`), cámbialos ahí.
 
 ## Publicación (GitHub Pages)
 Una sola vez: en GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**. Después, cada cambio que llega a `main` publica el sitio con `.github/workflows/pages.yml`, en `https://kyevegz.github.io/crisalidaPanel/`. Solo se publican `index.html`, `favicon.svg`, `css/` y `js/`; las pruebas y los documentos no.
