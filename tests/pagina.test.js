@@ -153,3 +153,39 @@ test("el código de «Por revisar» nunca arma HTML con texto de las usuarias", 
     assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/, f);
   }
 });
+
+// ---------------------------------------------------------------- 14.4b: Reembolsos
+
+test("«Reembolsos» tiene sus zonas: resultado (status), error (alert), nota, lista y Actualizar", () => {
+  assert.match(abreEtiqueta("resultado-reembolsos"), /role="status"/);
+  assert.match(abreEtiqueta("error-reembolsos"), /role="alert"/);
+  assert.match(abreEtiqueta("resultado-reembolsos"), /tabindex="-1"/);
+  assert.match(abreEtiqueta("error-reembolsos"), /tabindex="-1"/);
+  assert.match(abreEtiqueta("lista-reembolsos"), /aria-busy="false"/);
+  assert.match(abreEtiqueta("actualizar-reembolsos"), /<button/);
+});
+
+test("el cuadro de confirmación es un <dialog> con nombre y descripción, un grupo de causas (fieldset/legend) y avisos", () => {
+  const d = abreEtiqueta("confirmar-reembolso");
+  assert.match(d, /<dialog/);
+  assert.match(d, /aria-labelledby="confirmar-titulo"/);
+  assert.match(d, /aria-describedby="confirmar-resumen"/);
+  assert.match(html, /<fieldset>\s*<legend>¿Cuál fue la causa\?<\/legend>/);
+  assert.match(abreEtiqueta("confirmar-efecto"), /aria-live="polite"/);
+  assert.match(abreEtiqueta("confirmar-error"), /role="alert"/);
+  assert.match(abreEtiqueta("confirmar-si"), /type="submit"/);
+  assert.match(abreEtiqueta("confirmar-no"), /type="button"/);
+  assert.match(abreEtiqueta("formulario-confirmar"), /novalidate/);
+});
+
+test("la pestaña de reembolsos lleva su número oculto hasta saberlo", () => {
+  assert.match(abreEtiqueta("contador-reembolsos"), /\bhidden\b/);
+  assert.match(html, /id="texto-reembolsos"/);
+});
+
+test("el código de reembolsos tampoco arma HTML con texto de las usuarias", () => {
+  for (const f of ["js/vista-reembolsos.js", "js/reembolso.js"]) {
+    const codigo = readFileSync(f, "utf8").replace(/\/\/.*$/gm, "");
+    assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/, f);
+  }
+});
