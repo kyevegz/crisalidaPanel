@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { SECCIONES } from "../js/rutas.js";
+import { FILTROS, FILTRO_INICIAL } from "../js/reporte.js";
 
 const html = readFileSync("index.html", "utf8");
 
@@ -199,6 +200,16 @@ test("«Reportes» tiene sus zonas: resultado (status), error (alert), nota, lis
   assert.match(abreEtiqueta("error-reportes"), /tabindex="-1"/);
   assert.match(abreEtiqueta("lista-reportes"), /aria-busy="false"/);
   assert.match(abreEtiqueta("actualizar-reportes"), /<button/);
+});
+
+test("el filtro de reportes es un selector con etiqueta y sus opciones son las mismas que usa el código", () => {
+  assert.match(html, /<label for="filtro-reportes">Mostrar reportes<\/label>/);
+  assert.match(abreEtiqueta("filtro-reportes"), /^<select/);
+  const select = html.match(/<select id="filtro-reportes"[\s\S]*?<\/select>/)[0];
+  const opciones = [...select.matchAll(/<option value="([^"]+)"([^>]*)>([^<]+)<\/option>/g)];
+  assert.deepEqual(opciones.map((o) => o[1]), FILTROS.map((f) => f.valor));
+  assert.deepEqual(opciones.map((o) => o[3]), FILTROS.map((f) => f.texto));
+  assert.deepEqual(opciones.filter((o) => /\bselected\b/.test(o[2])).map((o) => o[1]), [FILTRO_INICIAL]);
 });
 
 test("la pestaña de reportes lleva su número oculto hasta saberlo", () => {

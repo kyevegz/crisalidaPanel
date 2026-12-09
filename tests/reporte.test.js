@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  ACCIONES, contadorDeNota, contenidoComparable, enlaceARevision, mensajeDeCarga, mensajeDeDetalle, mensajeDeFallo,
-  mensajeDeResultado, nombreDeEstado, nombreDeTipo, normalizarDetalle, normalizarLista, normalizarResumen, notaDeLista,
-  textoAlternativoDeFoto, textoDeConteo, totalDeLista, totalSinAtender, validarNota,
+  ACCIONES, contadorDeNota, contenidoComparable, enlaceARevision, esCerrado, FILTROS, filtroValido, mensajeDeCarga,
+  mensajeDeDetalle, mensajeDeFallo, mensajeDeResultado, mensajeDeVacio, nombreDeEstado, nombreDeTipo, normalizarDetalle,
+  normalizarLista, normalizarResumen, notaDeLista, rutaDeLista, sigueEnFiltro, textoAlternativoDeFoto, textoDeConteo,
+  textoDeFiltroAplicado, totalDeLista, totalSinAtender, validarNota,
 } from "../js/reporte.js";
 
 const resumen = (o = {}) => ({ id: 7, tipo: "publicacion", motivo: "otro", motivo_titulo: "Otro motivo que me genera desconfianza", prioridad: "normal",
@@ -165,4 +166,71 @@ test("texto alternativo: «Foto 2 de 3 de la publicación …»", () => {
   const c = { tipo: "publicacion", titulo: "Bolsa tejida", seudonimo: "Flor" };
   assert.equal(textoAlternativoDeFoto(c, 2, 3), "Foto 2 de 3 de la publicación «Bolsa tejida», enviada por Flor");
   assert.equal(textoAlternativoDeFoto({ ...c, tipo: "reto", seudonimo: "" }, 1, 1), "Foto del reto «Bolsa tejida»");
+});
+
+// ------------------------------------------------------------ filtro por estado
+
+test("los filtros son los seis que acepta el servidor y la dirección solo se arma con ellos", () => {
+  assert.deepEqual(FILTROS.map((f) => f.valor), ["abiertos", "nuevo", "en_revision", "resuelto", "descartado", "todos"]);
+  assert.equal(rutaDeLista("abiertos"), "/admin/reportes");
+  assert.equal(rutaDeLista(undefined), "/admin/reportes");
+  assert.equal(rutaDeLista("resuelto"), "/admin/reportes?estado=resuelto");
+  assert.equal(rutaDeLista("todos"), "/admin/reportes?estado=todos");
+  // lo que no es un filtro conocido vuelve a «abiertos»: nunca se pega a la dirección
+  assert.equal(rutaDeLista("x&limite=999"), "/admin/reportes");
+  assert.equal(filtroValido("../admin"), "abiertos");
+});
+
+test("qué reportes pertenecen a cada lista (para saber si uno sale al marcarlo o cerrarlo)", () => {
+  assert.equal(sigueEnFiltro("abiertos", "en_revision"), true);
+  assert.equal(sigueEnFiltro("abiertos", "resuelto"), false);
+  assert.equal(sigueEnFiltro("nuevo", "en_revision"), false);
+  assert.equal(sigueEnFiltro("en_revision", "en_revision"), true);
+  assert.equal(sigueEnFiltro("resuelto", "descartado"), false);
+  assert.equal(sigueEnFiltro("todos", "descartado"), true);
+  assert.equal(esCerrado("resuelto"), true);
+  assert.equal(esCerrado("descartado"), true);
+  assert.equal(esCerrado("nuevo"), false);
+});
+
+test("cada acción dice a qué estado pasa el reporte", () => {
+  assert.deepEqual(Object.values(ACCIONES).map((a) => a.estado), ["en_revision", "resuelto", "descartado"]);
+});
+
+test("los cerrados conservan el orden del servidor (lo último que se cerró, arriba); los abiertos, prioridad alta primero", () => {
+  const cerrados = { reportes: [resumen({ id: 1, estado: "resuelto" }), resumen({ id: 2, estado: "resuelto", prioridad: "alta" })] };
+  assert.deepEqual(normalizarLista(cerrados, "resuelto").map((r) => r.id), ["1", "2"]);
+  assert.deepEqual(normalizarLista(cerrados, "descartado").map((r) => r.id), ["1", "2"]);
+  assert.deepEqual(normalizarLista(cerrados, "abiertos").map((r) => r.id), ["2", "1"]);
+  assert.deepEqual(normalizarLista(cerrados, "todos").map((r) => r.id), ["2", "1"]);
+});
+
+test("un reporte cerrado trae cuándo se cerró", () => {
+  const r = normalizarResumen(resumen({ estado: "resuelto", cerrado_en: "2026-12-05T09:00:00+00:00" }));
+  assert.equal(r.cerradoEn, "2026-12-05T09:00:00+00:00");
+  assert.equal(normalizarResumen(resumen()).cerradoEn, "");
+  assert.equal(normalizarDetalle(detalle({ estado: "descartado", cerrado_en: "2026-12-05T09:00:00+00:00" })).cerradoEn, "2026-12-05T09:00:00+00:00");
+});
+
+test("mensajes por filtro: lista vacía, nota de «mostramos N de M» y anuncio al cambiar", () => {
+  assert.match(mensajeDeVacio("abiertos"), /No hay reportes abiertos/);
+  assert.match(mensajeDeVacio("nuevo"), /No hay reportes nuevos/);
+  assert.match(mensajeDeVacio("en_revision"), /en revisión/);
+  assert.match(mensajeDeVacio("resuelto"), /resueltos/);
+  assert.match(mensajeDeVacio("descartado"), /descartados/);
+  assert.match(mensajeDeVacio("todos"), /Todavía no hay reportes\./);
+  assert.equal(notaDeLista(50, 80, "abiertos"), "Mostramos 50 de 80 reportes abiertos. Al cerrar estos aparecerán los siguientes.");
+  assert.equal(notaDeLista(50, 80, "resuelto"), "Mostramos 50 de 80 reportes resueltos. Los demás no caben en la pantalla.");
+  assert.equal(notaDeLista(3, 3, "resuelto"), "");
+  assert.equal(textoDeFiltroAplicado("resuelto", 0, 0), "Mostrando reportes resueltos: no hay ninguno.");
+  assert.equal(textoDeFiltroAplicado("descartado", 1, 1), "Mostrando reportes descartados: 1 reporte.");
+  assert.equal(textoDeFiltroAplicado("todos", 50, 120), "Mostrando reportes de todos los estados: 120 reportes.");
+});
+
+test("marcar en revisión con el filtro «Nuevos» saca el reporte de la lista y lo dice", () => {
+  const r = normalizarResumen(resumen());
+  assert.doesNotMatch(mensajeDeResultado("en-revision", r), /Ya no aparece/);
+  const m = mensajeDeResultado("en-revision", r, { salio: true, filtro: "nuevo" });
+  assert.match(m, /Marcaste el reporte 7/);
+  assert.match(m, /Ya no aparece en esta lista \(Nuevos \(sin atender\)\)/);
 });
