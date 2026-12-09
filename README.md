@@ -3,7 +3,7 @@ Por Carrillo Castillo Jimena y Vázquez Canchola Maryjose
 
 Sitio web de administración para el equipo de Crisálida. Reúne en una bandeja lo que espera una decisión: **publicaciones y retos por revisar**, **reembolsos** y **reportes**, y tiene un botón para abrir el correo de Crisálida. Usa los colores, las letras y el cuidado de la app, en modo claro y oscuro, y está pensado para usarse con teclado y lector de pantalla.
 
-> **Estado:** esta es la base del sitio (issue 14.1b). Las secciones todavía no están conectadas al servidor: el inicio de sesión y las llamadas llegan en los issues siguientes (14.2b en adelante). El diseño aprobado es la «bandeja del equipo».
+> **Estado:** el panel está completo: inicio de sesión, **Por revisar**, **Reembolsos** y **Reportes**, conectados al servidor. Lo que sigue es ponerlo en marcha y cuidarlo: ver [Poner el panel en marcha](#poner-el-panel-en-marcha-una-sola-vez) y [Recomendaciones de seguridad](#recomendaciones-de-seguridad). El diseño aprobado es la «bandeja del equipo».
 
 ## Tecnología
 | Parte | Tecnología |
@@ -25,7 +25,7 @@ js/                  config.js (dirección del servidor) · rutas.js · main.js 
                      reporte.js (lógica de «Reportes») · vista-reportes.js (su pantalla)
                      fotos.js (miniaturas y foto grande, compartidas) · dom.js (ayudas para armar la página)
 tests/               pruebas con node --test
-docs/                accesibilidad.md · contraste.py
+docs/                accesibilidad.md · prueba-sitio-publicado.md · contraste.py
 .github/workflows/   pruebas.yml · pages.yml
 ```
 
@@ -50,13 +50,69 @@ python3 docs/contraste.py      # contraste de los colores (WCAG); -v muestra tam
 
 Si `python3` te da un error de Windows como «Una directiva de Control de aplicaciones bloqueó este archivo», es el Python de MSYS2; prueba `py docs/contraste.py` o `python docs/contraste.py`. Si ninguno corre, el contraste lo revisa GitHub Actions al abrir el pull request.
 
-## Configuración
-La dirección del servidor está en **un solo lugar**: `js/config.js` (`URL_SERVIDOR`). Este sitio es público: **nunca** pongas ahí claves, tokens ni contraseñas.
+## Poner el panel en marcha (una sola vez)
+Son cuatro pasos, en este orden. Si algo ya estaba hecho, sáltalo.
 
-El servidor solo acepta llamadas de las direcciones que permita la variable `PANEL_ORIGENES` (issue 14.2a). Un origen es solo esquema y dominio, sin ruta ni diagonal final: `https://kyevegz.github.io`, y para probar en tu computadora `http://127.0.0.1:5500`.
+### 1. En el servidor (Neon y Render)
+1. **Neon:** en el SQL Editor corre `sql/migraciones/026_equipo_del_panel.sql` del repositorio del servidor ([crisalidaBackend](https://github.com/kyevegz/crisalidaBackend)). Crea las tablas del equipo. Se puede repetir sin problema, y va **antes** de desplegar.
+2. **Render:** abre tu servicio → **Environment** y revisa que existan estas variables:
+
+   | Variable | Valor | Para qué sirve aquí |
+   |---|---|---|
+   | `PANEL_ORIGENES` | `https://kyevegz.github.io` | Las direcciones desde las que el navegador puede llamar al servidor (CORS). |
+   | `JWT_SECRET` | la que ya tienes | Firma el token de 8 horas del equipo. |
+   | `PIN_PEPPER` | la que ya tienes | Se mezcla con las contraseñas. **No la cambies**: si cambia, ninguna contraseña del equipo servirá. |
+   | `ADMIN_API_KEY` | la que ya tienes | Solo para `curl` y para liberar pagos. **Nunca** va en el panel. |
+
+   Al guardar, Render reinicia el servicio solo.
+
+   **Cómo escribir `PANEL_ORIGENES`:** es solo `https://dominio`, **sin** `/crisalidaPanel`, sin diagonal al final y sin espacios. El de GitHub Pages es `https://kyevegz.github.io` aunque el sitio esté en `https://kyevegz.github.io/crisalidaPanel/`. Si también vas a probar con Live Server, sepáralos con coma: `https://kyevegz.github.io,http://127.0.0.1:5500`. Lo que esté mal escrito el servidor lo **ignora** y deja un aviso en *Logs*: busca `PANEL_ORIGENES: se ignora`.
+3. Confirma que Render ya terminó de desplegar la última versión del servidor (pestaña *Events*).
+
+### 2. Crear a las personas del equipo
+Ver [Cuentas del equipo](#cuentas-del-equipo). Sin al menos una cuenta nadie puede entrar.
+
+### 3. En el panel (este repositorio)
+1. **`js/config.js`:** `URL_SERVIDOR` debe ser la dirección de tu servicio en Render, con `https` y **sin diagonal al final**: `https://crisalidabackend.onrender.com`. Es el único lugar donde está, y es público: nunca pongas ahí claves ni tokens. Una prueba (`config.test.js`) avisa si no es `https` o si termina en diagonal.
+2. **GitHub Pages:** en GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**. Después, cada cambio que llega a `main` publica el sitio (pestaña **Actions** → «Publicar el sitio»). Queda en `https://kyevegz.github.io/crisalidaPanel/`.
+
+### 4. Probar el recorrido completo
+Sigue [`docs/prueba-sitio-publicado.md`](docs/prueba-sitio-publicado.md): entrar, aprobar, rechazar, reembolsar y resolver un reporte en el sitio publicado, con una tabla para anotar el resultado.
+
+**El servidor gratuito se duerme.** Si nadie lo usó en un rato, la primera respuesta tarda hasta un minuto. El panel avisa a los 4 segundos («el servidor está despertando») y espera hasta 75 segundos antes de rendirse.
+
+## Cuentas del equipo
+**No hay registro público ni «olvidé mi contraseña» en el panel.** Las cuentas se manejan con el script `crear_integrante.py` del servidor, que se corre en **tu computadora**, en la carpeta de crisalidaBackend, con el entorno virtual activo y el `.env` que apunta a la base de Neon (la misma que usa Render).
+
+| Quiero… | Comando |
+|---|---|
+| **Crear** a una integrante | `python crear_integrante.py` |
+| **Cambiar una contraseña** (o recuperar el acceso) | `python crear_integrante.py --cambiar-contrasena correo@ejemplo.com` |
+| **Quitar el acceso** (alguien ya no está en el equipo) | `python crear_integrante.py --desactivar correo@ejemplo.com` |
+| **Devolver el acceso** | `python crear_integrante.py --activar correo@ejemplo.com` |
+
+Lo que hay que saber:
+- **Crear:** el script pide el correo, el nombre (es el que se ve en el panel: «Sesión de Majo») y la contraseña **dos veces**. La contraseña no se ve al escribirla y no queda en ningún archivo ni en el historial de la terminal. Debe tener de **12 a 128 caracteres**. El correo se guarda en minúsculas.
+- **Cambiar la contraseña:** además de ponerla, **cierra todas las sesiones abiertas** de esa persona y le **quita el bloqueo** si lo tenía. Es también la forma de recuperar el acceso si alguien olvidó la contraseña: cualquiera que pueda correr el script la cambia y se la dice por un canal privado.
+- **Desactivar:** la sesión abierta deja de servir **al instante**, sin esperar a que pasen las 8 horas.
+- **Bloqueo:** tras **5 contraseñas incorrectas seguidas** de un mismo correo, ese correo queda bloqueado **15 minutos**, incluso con la contraseña correcta (el panel dice cuánto esperar). Cambiar la contraseña lo desbloquea.
+- **Dónde:** las cuentas viven en la base de datos a la que apunte el `.env`. Si corres el script con un `.env` que apunta a otra base (por ejemplo una de pruebas), la cuenta **no existirá** en Render y el panel dirá «Correo o contraseña incorrectos».
+- El panel responde lo **mismo** si el correo no existe, la contraseña está mal o la cuenta está desactivada, para no revelar qué correos son del equipo.
+
+## Recomendaciones de seguridad
+- **Una cuenta por persona.** No compartan una sola cuenta: así se puede desactivar o cambiar la contraseña de una persona sin afectar a las demás, y el panel muestra con qué nombre entró cada quien.
+- **Contraseñas largas y propias.** El servidor pide 12 caracteres como mínimo; es mejor una frase de varias palabras que nadie adivine (por ejemplo, cuatro palabras sin relación entre sí). No reutilices la contraseña de Gmail, Render, Neon, GitHub ni Stripe. Un gestor de contraseñas ayuda, y el formulario está preparado para ellos.
+- **Cerrar sesión en equipos compartidos.** Pulsa **Salir** al terminar. La sesión también se borra al cerrar la pestaña y caduca sola a las 8 horas, pero en una computadora de otra persona (biblioteca, cibercafé, la de un familiar) no uses «Recordar contraseña» y sal siempre con **Salir**.
+- **Si pierdes un equipo o alguien más vio tu contraseña,** cámbiala de inmediato con `--cambiar-contrasena`: eso cierra sus sesiones abiertas.
+- **Cuando alguien deje el equipo,** desactívala con `--desactivar`.
+- **Qué no va en el panel:** claves, tokens y la llave `ADMIN_API_KEY`. El sitio es público; lo que protege los datos es el inicio de sesión.
+- **Pagos de prueba:** mientras no haya pagos reales, Stripe debe estar en **modo prueba** (`PAGOS_MODO=prueba` en Render). Reembolsar en el panel mueve dinero de verdad si Stripe está en modo producción.
+
+## Configuración
+La dirección del servidor está en **un solo lugar**: `js/config.js` (`URL_SERVIDOR`). Este sitio es público: **nunca** pongas ahí claves, tokens ni contraseñas. El servidor solo acepta llamadas de las direcciones de su variable `PANEL_ORIGENES` (ver [Poner el panel en marcha](#poner-el-panel-en-marcha-una-sola-vez)).
 
 ## Inicio de sesión
-Al abrir el panel se pide **correo y contraseña** de integrante del equipo (se crean con `crear_integrante.py` en el servidor; no hay registro público).
+Al abrir el panel se pide **correo y contraseña** de integrante del equipo (ver [Cuentas del equipo](#cuentas-del-equipo); no hay registro público).
 - **La sesión dura 8 horas** y vive solo en `sessionStorage`: se borra al cerrar la pestaña y no se comparte con otras pestañas. Nunca se usa `localStorage`, cookies ni la dirección (URL).
 - Al caducar, al recibir un **401** del servidor (por ejemplo, si desactivan tu cuenta) o al pulsar **Salir**, se borra la sesión y se vuelve al inicio con un aviso.
 - Sin sesión **no se ve ninguna sección** (ni antes de que cargue el JavaScript: nacen con `hidden`).
@@ -104,7 +160,7 @@ Muestra los reportes de `/admin/reportes` (por omisión los abiertos: nuevos y e
 - Pasan hasta 50 reportes por filtro; si hay más, la nota dice «Mostramos 50 de N».
 
 ## Publicación (GitHub Pages)
-Una sola vez: en GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**. Después, cada cambio que llega a `main` publica el sitio con `.github/workflows/pages.yml`, en `https://kyevegz.github.io/crisalidaPanel/`. Solo se publican `index.html`, `favicon.svg`, `css/` y `js/`; las pruebas y los documentos no.
+Una sola vez (paso 3 de [Poner el panel en marcha](#poner-el-panel-en-marcha-una-sola-vez)): en GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**. Después, cada cambio que llega a `main` publica el sitio con `.github/workflows/pages.yml`, en `https://kyevegz.github.io/crisalidaPanel/`. Solo se publican `index.html`, `favicon.svg`, `css/` y `js/`; las pruebas y los documentos no.
 
 La página lleva `noindex`: pide a los buscadores que no la muestren. Eso no es una protección: lo que protege los datos es el inicio de sesión del equipo (issues 14.1a y 14.2b).
 
