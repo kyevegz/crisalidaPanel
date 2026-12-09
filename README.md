@@ -20,6 +20,7 @@ index.html           la página (acceso + las tres secciones)
 css/                 tokens.css (colores claro y oscuro) · base.css · componentes.css
 js/                  config.js (dirección del servidor) · rutas.js · main.js (pantallas)
                      sesion.js (la sesión) · api.js (llamadas) · servidor.js (api + sesión) · mensajes.js (textos de error)
+                     revision.js (lógica de «Por revisar») · revisar.js (su pantalla)
 tests/               pruebas con node --test
 docs/                accesibilidad.md · contraste.py
 .github/workflows/   pruebas.yml · pages.yml
@@ -57,6 +58,16 @@ Al abrir el panel se pide **correo y contraseña** de integrante del equipo (se 
 **Probar contra tu computadora:** en `js/config.js` cambia `URL_SERVIDOR` a `http://127.0.0.1:8000` **solo mientras pruebas** (no lo subas), arranca el servidor y pon `PANEL_ORIGENES=http://127.0.0.1:5500` en su `.env`.
 
 **Si dice «No pudimos comunicarnos con el servidor»** estando en línea, casi siempre es una de estas: el servidor está apagado o despertando; `URL_SERVIDOR` está mal; o falta el origen del panel en `PANEL_ORIGENES` de Render (sin esa variable el navegador bloquea la respuesta).
+
+## Por revisar (publicaciones y retos)
+Muestra lo que espera revisión, tomado de `/admin/retos/pendientes`, `/admin/publicaciones/pendientes` y `/admin/resumen`:
+- **Lista única:** primero los retos que llegaron por reportes (con la etiqueta «Llegó por reportes (n)» y los motivos), luego lo más viejo. Cada tarjeta trae el detalle completo: texto, precio o recompensa, fecha límite, zona pública y fotos. Solo seudónimos.
+- **Aprobar** publica y el servidor avisa a la usuaria por correo. **Rechazar** abre un campo de motivo (de 5 a 300 caracteres, con contador) y se envía con «Confirmar rechazo».
+- **Si otra persona ya lo revisó** (el servidor responde 409) o ya no existe (404), se explica con claridad, no se cambia nada y se actualiza la lista. Si falla la red, la tarjeta se queda y se dice si el cambio se guardó o no.
+- **El número de pendientes** (retos + publicaciones, de `/admin/resumen`) aparece en la pestaña y baja al resolver. El botón **Actualizar** vuelve a pedir todo.
+- **Fotos:** miniaturas con texto alternativo; al tocarlas se ven en grande (Esc o «Cerrar»). Las de retos se piden con el token (no son públicas). Si una no carga se explica: «ya no está disponible» (por ejemplo, la cuenta ya no es de vendedora) o «no pudimos cargarla», con botón Reintentar.
+- Se muestran hasta 50 retos y 50 publicaciones a la vez; si hay más, una nota lo dice y al resolver aparecen los siguientes.
+- Al salir o caducar la sesión se borra de la página todo lo que se estaba revisando.
 
 ## Publicación (GitHub Pages)
 Una sola vez: en GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**. Después, cada cambio que llega a `main` publica el sitio con `.github/workflows/pages.yml`, en `https://kyevegz.github.io/crisalidaPanel/`. Solo se publican `index.html`, `favicon.svg`, `css/` y `js/`; las pruebas y los documentos no.
