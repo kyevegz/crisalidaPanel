@@ -41,10 +41,14 @@ El modo oscuro sigue el del sistema: cámbialo en tu computadora para verlo.
 ## Correr las pruebas
 Necesitas [Node.js](https://nodejs.org) 22 o más nuevo. No hay nada que instalar.
 ```bash
-node --test                    # pruebas de la lógica y de la página
+node --test                    # pruebas de la lógica, de la página y de las reglas de accesibilidad
 python3 docs/contraste.py      # contraste de los colores (WCAG); -v muestra también los que pasan
 ```
+**Qué cubren:** `tests/*.test.js` prueban la lógica (formato de fechas y montos, estados, validación del motivo y de la nota, mensajes de error), la página (`pagina.test.js`) y las reglas de accesibilidad que se pueden revisar sin navegador (`accesibilidad.test.js`: etiquetas, ids, tamaños en `rem`, colores solo desde `tokens.css`, foco, movimiento reducido). No dependen de la zona horaria de tu computadora.
+
 **Automático:** en cada pull request, GitHub Actions (`.github/workflows/pruebas.yml`) corre las dos cosas y marca el PR en rojo si algo falla.
+
+Si `python3` te da un error de Windows como «Una directiva de Control de aplicaciones bloqueó este archivo», es el Python de MSYS2; prueba `py docs/contraste.py` o `python docs/contraste.py`. Si ninguno corre, el contraste lo revisa GitHub Actions al abrir el pull request.
 
 ## Configuración
 La dirección del servidor está en **un solo lugar**: `js/config.js` (`URL_SERVIDOR`). Este sitio es público: **nunca** pongas ahí claves, tokens ni contraseñas.
@@ -105,7 +109,7 @@ Una sola vez: en GitHub, **Settings → Pages → Build and deployment → Sourc
 La página lleva `noindex`: pide a los buscadores que no la muestren. Eso no es una protección: lo que protege los datos es el inicio de sesión del equipo (issues 14.1a y 14.2b).
 
 ## Accesibilidad
-El panel sigue la lista de [`docs/accesibilidad.md`](docs/accesibilidad.md): zonas táctiles de 48 px, foco visible, elementos reales, letra que crece (`rem`), contraste WCAG en claro y oscuro y respeto a `prefers-reduced-motion`.
+El panel sigue la lista de [`docs/accesibilidad.md`](docs/accesibilidad.md): zonas táctiles de 48 px, foco visible, elementos reales, letra que crece (`rem`), contraste WCAG en claro y oscuro y respeto a `prefers-reduced-motion`. El archivo explica qué se comprueba solo en cada PR, qué se auditó en el navegador (teclado, zoom al 200 %, claro y oscuro, axe) y qué falta que revise una persona con lector de pantalla.
 
 ## Seguridad y privacidad
 - El sitio no guarda claves. Solo conoce la dirección pública del servidor.
