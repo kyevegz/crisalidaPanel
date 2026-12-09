@@ -189,3 +189,33 @@ test("el código de reembolsos tampoco arma HTML con texto de las usuarias", () 
     assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/, f);
   }
 });
+
+// ---------------------------------------------------------------- 14.5b: Reportes
+
+test("«Reportes» tiene sus zonas: resultado (status), error (alert), nota, lista y Actualizar", () => {
+  assert.match(abreEtiqueta("resultado-reportes"), /role="status"/);
+  assert.match(abreEtiqueta("error-reportes"), /role="alert"/);
+  assert.match(abreEtiqueta("resultado-reportes"), /tabindex="-1"/);
+  assert.match(abreEtiqueta("error-reportes"), /tabindex="-1"/);
+  assert.match(abreEtiqueta("lista-reportes"), /aria-busy="false"/);
+  assert.match(abreEtiqueta("actualizar-reportes"), /<button/);
+});
+
+test("la pestaña de reportes lleva su número oculto hasta saberlo", () => {
+  assert.match(abreEtiqueta("contador-reportes"), /\bhidden\b/);
+  assert.match(html, /id="texto-reportes"/);
+});
+
+test("la foto grande es de todo el panel: no vive dentro de una sección (si no, no se vería en las demás)", () => {
+  const secciones = [...html.matchAll(/<section[\s\S]*?<\/section>/g)].map((m) => m[0]);
+  assert.ok(secciones.length >= 4);
+  for (const s of secciones) assert.doesNotMatch(s, /id="foto-grande"/);
+  assert.equal((html.match(/id="foto-grande"/g) ?? []).length, 1);
+});
+
+test("el código de reportes y de fotos tampoco arma HTML con texto de las usuarias", () => {
+  for (const f of ["js/vista-reportes.js", "js/reporte.js", "js/fotos.js", "js/dom.js"]) {
+    const codigo = readFileSync(f, "utf8").replace(/\/\/.*$/gm, "");
+    assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/, f);
+  }
+});

@@ -41,7 +41,7 @@ test("solo se copian los campos que se muestran: nada de datos reales aunque el 
 });
 
 test("las fotos solo pueden ser rutas del propio servidor (al token no se le manda a otro sitio)", () => {
-  const p = normalizarPublicacion(pub({ imagenes: ["/imagenes/7", "https://malo.example/x.png", "//malo.example/x", "imagenes/9", "/imagenes/../x?y=1", 5, null] }));
+  const p = normalizarPublicacion(pub({ imagenes: ["/imagenes/7", "https://malo.example/x.png", "//malo.example/x", "//malo/x", "/imagenes//7", "/imagenes/7/", "imagenes/9", "/imagenes/../x?y=1", 5, null] }));
   assert.deepEqual(p.fotos, ["/imagenes/7"]);
   assert.deepEqual(normalizarReto(reto({ imagen_ruta: "http://malo.example/a" })).fotos, []);
 });
