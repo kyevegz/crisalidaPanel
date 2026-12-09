@@ -26,3 +26,6 @@ export function nombreDeSeccion(id) {
 export function tituloDePagina(id) {
   return `${nombreDeSeccion(id)} · Crisálida Equipo`;
 }
+
+/** El título de la pestaña en la pantalla de entrada. */
+export const TITULO_DE_ACCESO = "Entrar · Crisálida Equipo";

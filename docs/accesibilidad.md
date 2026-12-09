@@ -19,9 +19,12 @@ El panel lo usan personas del equipo que pueden necesitar teclado, lector de pan
 | Pantalla | Revisado en el código | Falta (navegador) |
 |---|---|---|
 | **Estructura (encabezado, pestañas, secciones)** | [x] Enlace «Saltar al contenido». [x] Pestañas como enlaces con `aria-current`. [x] Foco al título al cambiar de sección. [x] Botón del correo con aviso de otra pestaña. [x] Contraste en claro y oscuro (`docs/contraste.py`). | [ ] Recorrido con teclado. [ ] Lector de pantalla (NVDA o VoiceOver). [ ] Zoom al 200 %. |
+| **Inicio de sesión** | [x] Etiquetas `<label for>` en correo y contraseña. [x] `autocomplete` (`username`, `current-password`) para gestores de contraseñas. [x] Botón «Mostrar/Ocultar contraseña» real, con nombre completo para lector de pantalla y ligado al campo (`aria-controls`). [x] Errores en `role="alert"`, avisos en `role="status"`, campos con `aria-invalid` y `aria-describedby`. [x] Botón ocupado con `aria-disabled` (no pierde el foco). [x] Foco: correo al abrir; título tras salir o caducar; título de la sección al entrar. [x] Verificado con Playwright (Chrome): Tab → Enter envía, Tab+Espacio muestra la contraseña, Salir con teclado, árbol de accesibilidad. | [ ] Lector de pantalla (NVDA o VoiceOver): confirmar que lee el error y el aviso de espera. [ ] Zoom al 200 %. |
 
 ## Para probar en el navegador
 - [ ] Tab recorre: «Saltar al contenido» → botón del correo → las tres pestañas → contenido, sin perder el foco.
 - [ ] Al cambiar de pestaña, el lector dice el nombre de la sección y la pestaña activa dice «página actual».
 - [ ] Zoom del navegador al 200 % y tamaño de letra al máximo: no se corta ni se empalma nada.
 - [ ] Modo claro y modo oscuro del sistema: todo se lee.
+- [ ] Inicio de sesión: Tab recorre correo → contraseña → «Mostrar contraseña» → «Entrar»; el lector dice «Correo», «Contraseña» y anuncia el error al fallar.
+- [ ] Tras «Salir» o caducar, el lector lee el título «Entrar al panel» y el aviso.

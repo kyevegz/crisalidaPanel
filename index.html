@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
-  <title>Por revisar · Crisálida Equipo</title>
+  <!-- Solo se ejecutan los scripts de este sitio (protege el token de la sesión) y los formularios solo se envían aquí.
+       No restringe las conexiones: la dirección del servidor vive únicamente en js/config.js. -->
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>Crisálida Equipo</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,14 +30,18 @@
           <p>Lo que espera una mirada cuidadosa, de a una cosa.</p>
         </div>
       </div>
-      <a class="boton boton-secundario" href="https://mail.google.com/mail/?authuser=crisalida.app@gmail.com" target="_blank" rel="noopener">
-        Abrir el correo de Crisálida
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3L7 9"/></svg>
-        <span class="solo-lectores">(se abre en otra pestaña)</span>
-      </a>
+      <div class="acciones" id="acciones" hidden>
+        <p class="quien">Sesión de <strong id="quien"></strong></p>
+        <a class="boton boton-secundario" href="https://mail.google.com/mail/?authuser=crisalida.app@gmail.com" target="_blank" rel="noopener">
+          Abrir el correo de Crisálida
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3L7 9"/></svg>
+          <span class="solo-lectores">(se abre en otra pestaña)</span>
+        </a>
+        <button type="button" class="boton boton-secundario" id="salir">Salir</button>
+      </div>
     </header>
 
-    <nav aria-label="Secciones">
+    <nav id="navegacion" aria-label="Secciones" hidden>
       <div class="pestanas">
         <a class="pestana" href="#revisar" data-seccion="revisar" aria-current="page">Por revisar</a>
         <a class="pestana" href="#reembolsos" data-seccion="reembolsos">Reembolsos</a>
@@ -45,7 +52,28 @@
     <main id="contenido" tabindex="-1">
       <noscript><p class="panel">Este sitio necesita JavaScript para funcionar. Actívalo en tu navegador y vuelve a cargar la página.</p></noscript>
 
-      <section id="seccion-revisar" class="panel vacio" aria-labelledby="titulo-revisar">
+      <section id="acceso" class="panel acceso" aria-labelledby="titulo-acceso" hidden>
+        <h2 id="titulo-acceso" tabindex="-1">Entrar al panel</h2>
+        <p class="ayuda">Solo para el equipo de Crisálida. Usa el correo y la contraseña que te dieron.</p>
+        <p id="estado-acceso" class="aviso aviso-info" role="status"></p>
+        <form id="formulario-acceso" novalidate>
+          <div class="campo">
+            <label for="correo">Correo</label>
+            <input id="correo" name="correo" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required aria-describedby="error-acceso">
+          </div>
+          <div class="campo">
+            <label for="contrasena">Contraseña</label>
+            <div class="campo-clave">
+              <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" required aria-describedby="error-acceso">
+              <button type="button" class="boton boton-secundario" id="ver-contrasena" aria-controls="contrasena">Mostrar<span class="solo-lectores"> contraseña</span></button>
+            </div>
+          </div>
+          <p id="error-acceso" class="aviso aviso-error" role="alert"></p>
+          <button type="submit" class="boton boton-primario" id="entrar">Entrar</button>
+        </form>
+      </section>
+
+      <section id="seccion-revisar" class="panel vacio" aria-labelledby="titulo-revisar" hidden>
         <svg class="mariposa" width="64" height="64" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="ala-1" d="M24 24 C14 6 2 10 5 22 C7 30 16 30 24 24Z"/><path class="ala-2" d="M24 24 C34 6 46 10 43 22 C41 30 32 30 24 24Z"/><path class="ala-3" d="M24 25 C16 28 10 40 17 42 C22 43 24 34 24 25Z"/><path class="ala-1" d="M24 25 C32 28 38 40 31 42 C26 43 24 34 24 25Z"/><rect class="cuerpo" x="23" y="14" width="2" height="26" rx="1"/></svg>
         <div class="vacio-texto">
           <h2 id="titulo-revisar" tabindex="-1">Por revisar</h2>
