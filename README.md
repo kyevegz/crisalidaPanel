@@ -16,9 +16,10 @@ Sitio web de administración para el equipo de Crisálida. Reúne en una bandeja
 
 ## Estructura
 ```
-index.html           la página (las tres secciones)
+index.html           la página (acceso + las tres secciones)
 css/                 tokens.css (colores claro y oscuro) · base.css · componentes.css
-js/                  config.js (dirección del servidor) · rutas.js · main.js
+js/                  config.js (dirección del servidor) · rutas.js · main.js (pantallas)
+                     sesion.js (la sesión) · api.js (llamadas) · servidor.js (api + sesión) · mensajes.js (textos de error)
 tests/               pruebas con node --test
 docs/                accesibilidad.md · contraste.py
 .github/workflows/   pruebas.yml · pages.yml
@@ -30,6 +31,8 @@ docs/                accesibilidad.md · contraste.py
 3. No lo abras con doble clic (`file://`): los módulos de JavaScript no cargan así.
 
 El modo oscuro sigue el del sistema: cámbialo en tu computadora para verlo.
+
+**Si usas Live Server:** la página bloquea scripts que no sean suyos (CSP), así que el script de recarga automática que Live Server inserta no corre. La página funciona igual; solo recarga con F5 después de cada cambio.
 
 ## Correr las pruebas
 Necesitas [Node.js](https://nodejs.org) 22 o más nuevo. No hay nada que instalar.
@@ -44,6 +47,17 @@ La dirección del servidor está en **un solo lugar**: `js/config.js` (`URL_SERV
 
 El servidor solo acepta llamadas de las direcciones que permita la variable `PANEL_ORIGENES` (issue 14.2a). Un origen es solo esquema y dominio, sin ruta ni diagonal final: `https://kyevegz.github.io`, y para probar en tu computadora `http://127.0.0.1:5500`.
 
+## Inicio de sesión
+Al abrir el panel se pide **correo y contraseña** de integrante del equipo (se crean con `crear_integrante.py` en el servidor; no hay registro público).
+- **La sesión dura 8 horas** y vive solo en `sessionStorage`: se borra al cerrar la pestaña y no se comparte con otras pestañas. Nunca se usa `localStorage`, cookies ni la dirección (URL).
+- Al caducar, al recibir un **401** del servidor (por ejemplo, si desactivan tu cuenta) o al pulsar **Salir**, se borra la sesión y se vuelve al inicio con un aviso.
+- Sin sesión **no se ve ninguna sección** (ni antes de que cargue el JavaScript: nacen con `hidden`).
+- Errores claros: datos incorrectos · demasiados intentos (el servidor bloquea 15 minutos tras 5 fallos) · sin internet · el servidor no responde · el servidor gratuito despertando (avisa a los 4 s y espera hasta 75 s).
+
+**Probar contra tu computadora:** en `js/config.js` cambia `URL_SERVIDOR` a `http://127.0.0.1:8000` **solo mientras pruebas** (no lo subas), arranca el servidor y pon `PANEL_ORIGENES=http://127.0.0.1:5500` en su `.env`.
+
+**Si dice «No pudimos comunicarnos con el servidor»** estando en línea, casi siempre es una de estas: el servidor está apagado o despertando; `URL_SERVIDOR` está mal; o falta el origen del panel en `PANEL_ORIGENES` de Render (sin esa variable el navegador bloquea la respuesta).
+
 ## Publicación (GitHub Pages)
 Una sola vez: en GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**. Después, cada cambio que llega a `main` publica el sitio con `.github/workflows/pages.yml`, en `https://kyevegz.github.io/crisalidaPanel/`. Solo se publican `index.html`, `favicon.svg`, `css/` y `js/`; las pruebas y los documentos no.
 
@@ -54,6 +68,7 @@ El panel sigue la lista de [`docs/accesibilidad.md`](docs/accesibilidad.md): zon
 
 ## Seguridad y privacidad
 - El sitio no guarda claves. Solo conoce la dirección pública del servidor.
+- La contraseña no se guarda en ningún lado: se envía al iniciar sesión y se borra del formulario. El token vive solo en `sessionStorage`.
 - El panel solo mostrará seudónimos, nunca datos reales de las usuarias.
 - El botón del correo abre Gmail en otra pestaña; el panel no lee ni guarda correos.
 
