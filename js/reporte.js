@@ -1,7 +1,7 @@
 // La lógica de «Reportes» (14.5b), sin acceso al navegador para poder probarla: dar forma a /admin/reportes y a
 // /admin/reportes/{id}, armar el enlace a la revisión, validar la nota y redactar los mensajes.
 // Solo se copian los campos que se muestran, y solo hay seudónimos.
-import { nombreDeMotivoDeReporte } from "./revision.js";
+import { largo, nombreDeMotivoDeReporte } from "./revision.js";
 
 export const NOTA_MAX = 500;
 
@@ -145,14 +145,15 @@ export function contenidoComparable(detalle) {
 /** La nota es opcional: vacía vale; si hay, hasta 500 caracteres (el servidor le quita los espacios de los lados). */
 export function validarNota(crudo) {
   const nota = String(crudo ?? "").trim();
-  if (nota.length > NOTA_MAX) {
-    return { valido: false, nota, error: `La nota es muy larga: tiene ${nota.length} y el máximo es ${NOTA_MAX}. Quita ${nota.length - NOTA_MAX}.` };
+  const n = largo(nota);
+  if (n > NOTA_MAX) {
+    return { valido: false, nota, error: `La nota es muy larga: tiene ${n} y el máximo es ${NOTA_MAX}. Quita ${n - NOTA_MAX}.` };
   }
   return { valido: true, nota: nota || null, error: "" };
 }
 
 export function contadorDeNota(crudo) {
-  return `${String(crudo ?? "").trim().length} de ${NOTA_MAX} caracteres (opcional)`;
+  return `${largo(String(crudo ?? "").trim())} de ${NOTA_MAX} caracteres (opcional)`;
 }
 
 // ------------------------------------------------------------ acciones y mensajes

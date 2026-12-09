@@ -109,20 +109,27 @@ export function formatearFecha(iso, zona) {
 
 // ------------------------------------------------------------ rechazo con motivo
 
+/**
+ * Cuántos caracteres tiene un texto, contados como los cuenta el servidor (Python: un emoji o una letra fuera del
+ * alfabeto básico es 1). `texto.length` de JavaScript cuenta un emoji como 2 y daría respuestas distintas a las del servidor.
+ */
+export const largo = (texto) => [...String(texto ?? "")].length;
+
 /** Igual que el servidor: espacios repetidos se juntan, y deben quedar de 5 a 300 caracteres. */
 export function validarMotivo(crudo) {
   const motivo = String(crudo ?? "").split(/\s+/).filter(Boolean).join(" ");
-  if (motivo.length < MOTIVO_MIN) {
-    return { valido: false, motivo, error: motivo.length === 0 ? "Escribe el motivo del rechazo." : `El motivo es muy corto: escribe al menos ${MOTIVO_MIN} caracteres.` };
+  const n = largo(motivo);
+  if (n < MOTIVO_MIN) {
+    return { valido: false, motivo, error: n === 0 ? "Escribe el motivo del rechazo." : `El motivo es muy corto: escribe al menos ${MOTIVO_MIN} caracteres.` };
   }
-  if (motivo.length > MOTIVO_MAX) {
-    return { valido: false, motivo, error: `El motivo es muy largo: tiene ${motivo.length} y el máximo es ${MOTIVO_MAX}. Quita ${motivo.length - MOTIVO_MAX}.` };
+  if (n > MOTIVO_MAX) {
+    return { valido: false, motivo, error: `El motivo es muy largo: tiene ${n} y el máximo es ${MOTIVO_MAX}. Quita ${n - MOTIVO_MAX}.` };
   }
   return { valido: true, motivo, error: "" };
 }
 
 export function contadorDeMotivo(crudo) {
-  const n = String(crudo ?? "").split(/\s+/).filter(Boolean).join(" ").length;
+  const n = largo(String(crudo ?? "").split(/\s+/).filter(Boolean).join(" "));
   return `${n} de ${MOTIVO_MAX} caracteres (mínimo ${MOTIVO_MIN})`;
 }
 
