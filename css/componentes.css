@@ -78,3 +78,40 @@
 .vacio-texto p { color: var(--texto-gris); max-width: 42rem; }
 
 .pie { font-size: 0.8125rem; color: var(--texto-gris); }
+
+/* ---------- Encabezado con sesión (14.2b) ---------- */
+.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.quien { color: var(--texto-gris); font-size: 0.9375rem; }
+.quien strong { color: var(--texto); }
+
+/* ---------- Pantalla de entrada ---------- */
+.acceso { max-width: 30rem; width: 100%; margin: 1rem auto 0; }
+.acceso .ayuda { margin-top: 0.75rem; color: var(--texto-gris); }
+.acceso form { margin-top: 1.25rem; display: flex; flex-direction: column; gap: 1.125rem; }
+
+.campo { display: flex; flex-direction: column; gap: 0.375rem; }
+.campo label { font-weight: 700; color: var(--texto); }
+
+.campo input {
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0 0.875rem;
+  border: 2px solid var(--borde-control);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+.campo input[aria-invalid="true"] { border-color: var(--error); }
+
+.campo-clave { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.campo-clave input { flex: 1 1 12rem; width: auto; }
+
+/* ---------- Avisos: no dependen solo del color, siempre llevan texto; sin texto no se ven ---------- */
+.aviso { padding: 0.75rem 1rem; border-radius: 12px; font-weight: 500; }
+.aviso:empty { display: none; }
+.aviso-error { background: var(--fondo-error); color: var(--error); border: 2px solid var(--error); }
+.aviso-info { margin-top: 1rem; background: var(--aviso-fondo); color: var(--aviso-texto); border: 2px solid var(--aviso-texto); }
+
+.boton[aria-disabled="true"] { opacity: 0.7; cursor: progress; }
